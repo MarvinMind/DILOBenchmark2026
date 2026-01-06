@@ -2,6 +2,13 @@
 let benchmarkData = null;
 let clientData = null;
 let bestPracticeData = null;
+let filterOptions = {
+    types: [],
+    regions: [],
+    countries: [],
+    industries: [],
+    streams: []
+};
 let currentFilters = {
     type: 'All',
     region: 'All',
@@ -43,9 +50,11 @@ const processColors = {
 };
 
 // Initialize on page load
-document.addEventListener('DOMContentLoaded', () => {
-    loadSampleBenchmarkData();
-    loadSampleBestPracticeData();
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadRealBenchmarkData();
+    await loadRealBestPracticeData();
+    populateFilters();
+    populateEntryForm();  // Also populate the data entry form
     initializeCharts();
     setupFileUpload();
     
@@ -57,78 +66,112 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
+// Populate entry form dropdowns
+function populateEntryForm() {
+    const populateSelect = (id, options) => {
+        const select = document.getElementById(id);
+        if (!select) return;
+        
+        select.innerHTML = '';
+        options.slice(1).forEach(opt => { // Skip "All" option
+            const option = document.createElement('option');
+            option.value = opt;
+            option.textContent = opt;
+            select.appendChild(option);
+        });
+    };
+    
+    populateSelect('entryRegion', filterOptions.regions);
+    populateSelect('entryCountry', filterOptions.countries);
+    populateSelect('entryIndustry', filterOptions.industries);
+    populateSelect('entryStream', filterOptions.streams);
+}
+
+// Load REAL benchmark data from JSON (exported from Excel)
+async function loadRealBenchmarkData() {
+    try {
+        const response = await fetch('/static/benchmark_data.json');
+        benchmarkData = await response.json();
+        console.log(`Loaded ${benchmarkData.length} benchmark records`);
+        
+        // Extract unique filter options
+        filterOptions.types = ['All', ...new Set(benchmarkData.map(r => r.TYPE).filter(Boolean))].sort();
+        filterOptions.regions = ['All', ...new Set(benchmarkData.map(r => r.REGION).filter(Boolean))].sort();
+        filterOptions.countries = ['All', ...new Set(benchmarkData.map(r => r.COUNTRY).filter(Boolean))].sort();
+        filterOptions.industries = ['All', ...new Set(benchmarkData.map(r => r['INDUSTRY 1']).filter(Boolean))].sort();
+        filterOptions.streams = ['All', ...new Set(benchmarkData.map(r => r.STREAM).filter(Boolean))].sort();
+        
+    } catch (error) {
+        console.error('Error loading benchmark data:', error);
+        alert('Failed to load benchmark data. Please refresh the page.');
+    }
+}
+
+// Load REAL best practice data from JSON
+async function loadRealBestPracticeData() {
+    try {
+        const response = await fetch('/static/best_practice_data.json');
+        const bpArray = await response.json();
+        bestPracticeData = bpArray; // This is an array of best practices by industry/stream
+        console.log(`Loaded ${bpArray.length} best practice records`);
+    } catch (error) {
+        console.error('Error loading best practice data:', error);
+    }
+}
+
+// Populate filter dropdowns with real data
+function populateFilters() {
+    const populateSelect = (id, options) => {
+        const select = document.getElementById(id);
+        if (!select) return;
+        
+        select.innerHTML = '';
+        options.forEach(opt => {
+            const option = document.createElement('option');
+            option.value = opt;
+            option.textContent = opt;
+            select.appendChild(option);
+        });
+    };
+    
+    populateSelect('filterType', filterOptions.types);
+    populateSelect('filterRegion', filterOptions.regions);
+    populateSelect('filterCountry', filterOptions.countries);
+    populateSelect('filterIndustry', filterOptions.industries);
+    populateSelect('filterWorkstream', filterOptions.streams);
+}
+
 // Tab switching
 function showTab(tabName) {
-    // Hide all tabs
     document.querySelectorAll('.tab-content').forEach(tab => {
         tab.classList.remove('active');
     });
     
-    // Remove active state from all buttons
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('border-blue-600');
         btn.classList.add('border-transparent');
     });
     
-    // Show selected tab
     const tab = document.getElementById(tabName + 'Tab');
     if (tab) {
         tab.classList.add('active');
     }
     
-    // Highlight selected button
     const btn = document.querySelector(`[data-tab="${tabName}"]`);
     if (btn) {
         btn.classList.add('border-blue-600');
         btn.classList.remove('border-transparent');
     }
     
-    // Refresh charts for the active tab
     if (tabName === 'work') {
         updateWorkView();
     } else if (tabName === 'vaNva') {
         updateVaNvaView();
     } else if (tabName === 'process') {
         updateProcessView();
+    } else if (tabName === 'entry') {
+        // Data entry tab - nothing to refresh
     }
-}
-
-// Load sample benchmark data (replace with actual data loading)
-function loadSampleBenchmarkData() {
-    // Generate sample data that mimics the Python application
-    const sampleSize = 100;
-    benchmarkData = [];
-    
-    for (let i = 0; i < sampleSize; i++) {
-        benchmarkData.push({
-            TYPE: ['Process', 'Sales', 'Supervision'][Math.floor(Math.random() * 3)],
-            REGION: ['Europe', 'North America', 'South East Asia'][Math.floor(Math.random() * 3)],
-            STREAM: ['Finance and Revenue', 'HR', 'IT', 'Operations'][Math.floor(Math.random() * 4)],
-            COUNTRY: ['United Kingdom', 'United States of America', 'Singapore'][Math.floor(Math.random() * 3)],
-            INDUSTRY: ['Financial Services', 'Healthcare and Life Sciences'][Math.floor(Math.random() * 2)],
-            AS: Math.random() * 5 + 0.5,
-            PS: Math.random() * 5 + 0.5,
-            TR: Math.random() * 3 + 0.2,
-            AD: Math.random() * 4 + 0.5,
-            MW: Math.random() * 3 + 0.5,
-            TL: Math.random() * 2 + 0.3,
-            AV: Math.random() * 2 + 0.1,
-            VA: Math.random() * 60 + 30,
-            NVA: Math.random() * 40 + 10,
-            PR: Math.random() * 70 + 20,
-            RO: Math.random() * 30 + 10,
-            DO: Math.random() * 20 + 5
-        });
-    }
-}
-
-// Load sample best practice data
-function loadSampleBestPracticeData() {
-    bestPracticeData = {
-        AS: 3.5, PS: 1.5, TR: 1.0, AD: 0.8, MW: 0.5, TL: 0.5, AV: 0.2,
-        VA: 75, NVA: 25,
-        PR: 80, RO: 15, DO: 5
-    };
 }
 
 // Filter data based on current filters
@@ -137,10 +180,39 @@ function filterData(data) {
         if (currentFilters.type !== 'All' && row.TYPE !== currentFilters.type) return false;
         if (currentFilters.region !== 'All' && row.REGION !== currentFilters.region) return false;
         if (currentFilters.country !== 'All' && row.COUNTRY !== currentFilters.country) return false;
-        if (currentFilters.industry !== 'All' && row.INDUSTRY !== currentFilters.industry) return false;
+        if (currentFilters.industry !== 'All' && row['INDUSTRY 1'] !== currentFilters.industry) return false;
         if (currentFilters.workstream !== 'All' && row.STREAM !== currentFilters.workstream) return false;
         return true;
     });
+}
+
+// Get best practice data for current filters
+function getBestPracticeForFilters() {
+    if (!bestPracticeData || bestPracticeData.length === 0) return null;
+    
+    let filtered = bestPracticeData;
+    
+    if (currentFilters.industry !== 'All') {
+        filtered = filtered.filter(bp => bp['INDUSTRY 1'] === currentFilters.industry);
+    }
+    
+    if (currentFilters.workstream !== 'All') {
+        filtered = filtered.filter(bp => bp.STREAM === currentFilters.workstream);
+    }
+    
+    if (filtered.length === 0) {
+        // Return average of all best practices if no specific match
+        const avgBP = {};
+        const keys = ['AS', 'PS', 'TR', 'AD', 'MW', 'TL', 'AV', 'VA', 'NVA', 'PR', 'RO', 'DO'];
+        keys.forEach(key => {
+            const values = bestPracticeData.map(bp => bp[key]).filter(v => v != null);
+            avgBP[key] = values.reduce((a, b) => a + b, 0) / values.length;
+        });
+        return avgBP;
+    }
+    
+    // Return first match (or could average multiple matches)
+    return filtered[0];
 }
 
 // Calculate averages for filtered data
@@ -176,14 +248,26 @@ function calculatePercentages(data, columns) {
     return percentages;
 }
 
+// Convert best practice decimals to percentages for stacked bars
+function convertBPToPercentages(bpData, columns) {
+    const percentages = {};
+    const total = columns.reduce((sum, col) => sum + (bpData[col] || 0), 0);
+    
+    columns.forEach(col => {
+        percentages[col] = total > 0 ? ((bpData[col] || 0) / total) * 100 : 0;
+    });
+    
+    return percentages;
+}
+
 // Create horizontal stacked bar chart
 function createStackedBarChart(canvasId, data, colors, labels) {
-    const ctx = document.getElementById(canvasId);
-    if (!ctx) return;
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
     
-    // Destroy existing chart
-    if (ctx.chart) {
-        ctx.chart.destroy();
+    const ctx = canvas.getContext('2d');
+    if (canvas.chart) {
+        canvas.chart.destroy();
     }
     
     const datasets = Object.keys(data).map(key => ({
@@ -193,7 +277,7 @@ function createStackedBarChart(canvasId, data, colors, labels) {
         borderWidth: 0
     }));
     
-    ctx.chart = new Chart(ctx, {
+    canvas.chart = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: [''],
@@ -237,18 +321,19 @@ function createStackedBarChart(canvasId, data, colors, labels) {
 
 // Create pie chart
 function createPieChart(canvasId, data, colors, labels) {
-    const ctx = document.getElementById(canvasId);
-    if (!ctx) return;
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
     
-    if (ctx.chart) {
-        ctx.chart.destroy();
+    const ctx = canvas.getContext('2d');
+    if (canvas.chart) {
+        canvas.chart.destroy();
     }
     
     const chartLabels = Object.keys(data).map(key => labels[key] || key);
     const chartData = Object.values(data);
     const chartColors = Object.keys(data).map(key => colors[key]);
     
-    ctx.chart = new Chart(ctx, {
+    canvas.chart = new Chart(ctx, {
         type: 'pie',
         data: {
             labels: chartLabels,
@@ -271,13 +356,65 @@ function createPieChart(canvasId, data, colors, labels) {
                         label: function(context) {
                             const total = context.dataset.data.reduce((a, b) => a + b, 0);
                             const percentage = ((context.parsed / total) * 100).toFixed(1);
-                            return context.label + ': ' + percentage + '%';
+                            return context.label + ': ' + context.parsed.toFixed(2) + ' (' + percentage + '%)';
                         }
                     }
                 }
             }
         }
     });
+}
+
+// Create box and whisker plot using Plotly
+function createBoxPlot(containerId, data, clientData, columns, colors, labels) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    
+    const traces = [];
+    
+    // Benchmark data traces
+    columns.forEach(col => {
+        const values = data.map(row => row[col]).filter(v => v != null && v > 0);
+        traces.push({
+            y: values,
+            name: labels[col] || col,
+            type: 'box',
+            marker: { color: colors[col] },
+            boxmean: 'sd'
+        });
+    });
+    
+    // Overlay client data points if available
+    if (clientData && clientData.length > 0) {
+        columns.forEach((col, idx) => {
+            const values = clientData.map(row => row[col]).filter(v => v != null && v > 0);
+            if (values.length > 0) {
+                traces.push({
+                    y: values,
+                    name: 'Client - ' + (labels[col] || col),
+                    type: 'scatter',
+                    mode: 'markers',
+                    marker: { 
+                        color: 'red', 
+                        size: 10,
+                        symbol: 'circle'
+                    },
+                    x: values.map(() => idx),
+                    showlegend: false
+                });
+            }
+        });
+    }
+    
+    const layout = {
+        title: '',
+        yaxis: { title: 'Hours' },
+        showlegend: true,
+        height: 400,
+        margin: { l: 50, r: 50, t: 30, b: 100 }
+    };
+    
+    Plotly.newPlot(containerId, traces, layout, { responsive: true });
 }
 
 // Initialize all charts
@@ -297,10 +434,20 @@ function applyFilters() {
         workstream: document.getElementById('filterWorkstream').value
     };
     
-    // Refresh all charts
     initializeCharts();
     
-    alert('Filters applied successfully!');
+    const filterSummary = [];
+    if (currentFilters.type !== 'All') filterSummary.push(`Type: ${currentFilters.type}`);
+    if (currentFilters.region !== 'All') filterSummary.push(`Region: ${currentFilters.region}`);
+    if (currentFilters.country !== 'All') filterSummary.push(`Country: ${currentFilters.country}`);
+    if (currentFilters.industry !== 'All') filterSummary.push(`Industry: ${currentFilters.industry}`);
+    if (currentFilters.workstream !== 'All') filterSummary.push(`Workstream: ${currentFilters.workstream}`);
+    
+    const message = filterSummary.length > 0 
+        ? 'Filters applied: ' + filterSummary.join(', ')
+        : 'Showing all data';
+    
+    alert(message);
 }
 
 // Update work category charts
@@ -308,7 +455,6 @@ function updateWorkView() {
     const view = document.getElementById('workView')?.value || 'horizontal';
     const workColumns = ['AS', 'PS', 'TR', 'AD', 'MW', 'TL', 'AV'];
     
-    // Filter benchmark data (exclude Process type)
     const filtered = filterData(benchmarkData).filter(row => row.TYPE !== 'Process');
     const benchAvg = calculateAverages(filtered, workColumns);
     const benchPerc = calculatePercentages(benchAvg, workColumns);
@@ -316,29 +462,42 @@ function updateWorkView() {
     if (view === 'horizontal') {
         createStackedBarChart('workBenchmarkChart', benchPerc, workCategoryColors, workCategoryLabels);
         
-        // Client chart
         if (clientData) {
-            const clientFiltered = filterData(clientData).filter(row => row.TYPE !== 'Process');
+            const clientFiltered = filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process');
             const clientAvg = calculateAverages(clientFiltered, workColumns);
             const clientPerc = calculatePercentages(clientAvg, workColumns);
             createStackedBarChart('workClientChart', clientPerc, workCategoryColors, workCategoryLabels);
         }
         
-        // Best practice chart
-        const bpPerc = calculatePercentages(bestPracticeData, workColumns);
-        createStackedBarChart('workBestPracticeChart', bpPerc, workCategoryColors, workCategoryLabels);
+        const bp = getBestPracticeForFilters();
+        if (bp) {
+            const bpPerc = convertBPToPercentages(bp, workColumns);
+            createStackedBarChart('workBestPracticeChart', bpPerc, workCategoryColors, workCategoryLabels);
+        }
     } else if (view === 'pie') {
-        createPieChart('workBenchmarkChart', benchPerc, workCategoryColors, workCategoryLabels);
+        createPieChart('workBenchmarkChart', benchAvg, workCategoryColors, workCategoryLabels);
         
         if (clientData) {
-            const clientFiltered = filterData(clientData).filter(row => row.TYPE !== 'Process');
+            const clientFiltered = filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process');
             const clientAvg = calculateAverages(clientFiltered, workColumns);
-            const clientPerc = calculatePercentages(clientAvg, workColumns);
-            createPieChart('workClientChart', clientPerc, workCategoryColors, workCategoryLabels);
+            createPieChart('workClientChart', clientAvg, workCategoryColors, workCategoryLabels);
         }
         
-        const bpPerc = calculatePercentages(bestPracticeData, workColumns);
-        createPieChart('workBestPracticeChart', bpPerc, workCategoryColors, workCategoryLabels);
+        const bp = getBestPracticeForFilters();
+        if (bp) {
+            const bpData = {};
+            workColumns.forEach(col => bpData[col] = bp[col] || 0);
+            createPieChart('workBestPracticeChart', bpData, workCategoryColors, workCategoryLabels);
+        }
+    } else if (view === 'box') {
+        // Box and whisker requires different layout
+        const workChartsDiv = document.getElementById('workCharts');
+        if (workChartsDiv) {
+            workChartsDiv.innerHTML = '<h3 class="text-xl font-semibold mb-4">Box and Whisker Analysis</h3><div id="workBoxPlot" style="height: 500px;"></div>';
+            
+            const clientFiltered = clientData ? filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process') : null;
+            createBoxPlot('workBoxPlot', filtered, clientFiltered, workColumns, workCategoryColors, workCategoryLabels);
+        }
     }
 }
 
@@ -355,26 +514,40 @@ function updateVaNvaView() {
         createStackedBarChart('vaNvaBenchmarkChart', benchPerc, vaNvaColors, {});
         
         if (clientData) {
-            const clientFiltered = filterData(clientData).filter(row => row.TYPE !== 'Process');
+            const clientFiltered = filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process');
             const clientAvg = calculateAverages(clientFiltered, vaNvaColumns);
             const clientPerc = calculatePercentages(clientAvg, vaNvaColumns);
             createStackedBarChart('vaNvaClientChart', clientPerc, vaNvaColors, {});
         }
         
-        const bpPerc = calculatePercentages(bestPracticeData, vaNvaColumns);
-        createStackedBarChart('vaNvaBestPracticeChart', bpPerc, vaNvaColors, {});
+        const bp = getBestPracticeForFilters();
+        if (bp) {
+            const bpPerc = convertBPToPercentages(bp, vaNvaColumns);
+            createStackedBarChart('vaNvaBestPracticeChart', bpPerc, vaNvaColors, {});
+        }
     } else if (view === 'pie') {
-        createPieChart('vaNvaBenchmarkChart', benchPerc, vaNvaColors, {});
+        createPieChart('vaNvaBenchmarkChart', benchAvg, vaNvaColors, {});
         
         if (clientData) {
-            const clientFiltered = filterData(clientData).filter(row => row.TYPE !== 'Process');
+            const clientFiltered = filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process');
             const clientAvg = calculateAverages(clientFiltered, vaNvaColumns);
-            const clientPerc = calculatePercentages(clientAvg, vaNvaColumns);
-            createPieChart('vaNvaClientChart', clientPerc, vaNvaColors, {});
+            createPieChart('vaNvaClientChart', clientAvg, vaNvaColors, {});
         }
         
-        const bpPerc = calculatePercentages(bestPracticeData, vaNvaColumns);
-        createPieChart('vaNvaBestPracticeChart', bpPerc, vaNvaColors, {});
+        const bp = getBestPracticeForFilters();
+        if (bp) {
+            const bpData = {};
+            vaNvaColumns.forEach(col => bpData[col] = bp[col] || 0);
+            createPieChart('vaNvaBestPracticeChart', bpData, vaNvaColors, {});
+        }
+    } else if (view === 'box') {
+        const vaNvaChartsDiv = document.getElementById('vaNvaCharts');
+        if (vaNvaChartsDiv) {
+            vaNvaChartsDiv.innerHTML = '<h3 class="text-xl font-semibold mb-4">VA vs NVA Box and Whisker Analysis</h3><div id="vaNvaBoxPlot" style="height: 500px;"></div>';
+            
+            const clientFiltered = clientData ? filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process') : null;
+            createBoxPlot('vaNvaBoxPlot', filtered, clientFiltered, vaNvaColumns, vaNvaColors, {});
+        }
     }
 }
 
@@ -397,20 +570,34 @@ function updateProcessView() {
             createStackedBarChart('processClientChart', clientPerc, processColors, {});
         }
         
-        const bpPerc = calculatePercentages(bestPracticeData, processColumns);
-        createStackedBarChart('processBestPracticeChart', bpPerc, processColors, {});
+        const bp = getBestPracticeForFilters();
+        if (bp) {
+            const bpPerc = convertBPToPercentages(bp, processColumns);
+            createStackedBarChart('processBestPracticeChart', bpPerc, processColors, {});
+        }
     } else if (view === 'pie') {
-        createPieChart('processBenchmarkChart', benchPerc, processColors, {});
+        createPieChart('processBenchmarkChart', benchAvg, processColors, {});
         
         if (clientData) {
             const clientFiltered = filterData(clientData).filter(row => row.TYPE === 'Process');
             const clientAvg = calculateAverages(clientFiltered, processColumns);
-            const clientPerc = calculatePercentages(clientAvg, processColumns);
-            createPieChart('processClientChart', clientPerc, processColors, {});
+            createPieChart('processClientChart', clientAvg, processColors, {});
         }
         
-        const bpPerc = calculatePercentages(bestPracticeData, processColumns);
-        createPieChart('processBestPracticeChart', bpPerc, processColors, {});
+        const bp = getBestPracticeForFilters();
+        if (bp) {
+            const bpData = {};
+            processColumns.forEach(col => bpData[col] = bp[col] || 0);
+            createPieChart('processBestPracticeChart', bpData, processColors, {});
+        }
+    } else if (view === 'box') {
+        const processChartsDiv = document.getElementById('processCharts');
+        if (processChartsDiv) {
+            processChartsDiv.innerHTML = '<h3 class="text-xl font-semibold mb-4">Process Studies Box and Whisker Analysis</h3><div id="processBoxPlot" style="height: 500px;"></div>';
+            
+            const clientFiltered = clientData ? filterData(clientData).filter(row => row.TYPE === 'Process') : null;
+            createBoxPlot('processBoxPlot', filtered, clientFiltered, processColumns, processColors, {});
+        }
     }
 }
 
@@ -429,11 +616,10 @@ function setupFileUpload() {
             const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
             const jsonData = XLSX.utils.sheet_to_json(firstSheet);
             
-            // Validate and normalize column names
             clientData = normalizeClientData(jsonData);
             
             if (clientData) {
-                alert('Client data loaded successfully! The charts will now show your client data.');
+                alert(`Client data loaded successfully! ${clientData.length} records imported.`);
                 initializeCharts();
             } else {
                 alert('Error: The uploaded file is missing required columns. Please use the template.');
@@ -463,7 +649,6 @@ function normalizeClientData(data) {
         'DO': ['do']
     };
     
-    // Check if data has required columns (case-insensitive)
     const normalizedData = data.map(row => {
         const normalizedRow = {};
         const rowKeys = Object.keys(row).map(k => k.toLowerCase().trim());
@@ -483,7 +668,6 @@ function normalizeClientData(data) {
             }
         }
         
-        // Copy other columns as-is
         for (const [key, value] of Object.entries(row)) {
             const upperKey = key.toUpperCase().trim();
             if (!requiredCols.includes(upperKey)) {
@@ -499,13 +683,12 @@ function normalizeClientData(data) {
 
 // Download template
 function downloadTemplate() {
-    // Create a sample template
     const templateData = [
         {
             TYPE: 'Supervision',
             REGION: 'Europe',
             COUNTRY: 'United Kingdom',
-            INDUSTRY: 'Financial Services',
+            'INDUSTRY 1': 'Financial Services',
             STREAM: 'Operations',
             AS: 2.5, PS: 1.5, TR: 0.8, AD: 1.2, MW: 0.9, TL: 0.6, AV: 0.3,
             VA: 55, NVA: 45,
@@ -519,20 +702,11 @@ function downloadTemplate() {
     XLSX.writeFile(wb, 'DILOTemplate.xlsx');
 }
 
-// Add to benchmarks (placeholder)
-function addToBenchmarks() {
-    if (!clientData) {
-        alert('Please upload client data first.');
-        return;
-    }
-    
-    alert('Add to benchmarks functionality would save the client data to the database. This is a placeholder for that feature.');
-}
-
-// Generate AI analysis (placeholder)
-function generateAIAnalysis() {
-    const analysisDiv = document.getElementById('aiAnalysis');
-    if (!analysisDiv) return;
-    
-    analysisDiv.innerHTML = '<p class="text-gray-600">AI analysis is not yet configured. To enable this feature, you would need to:</p><ul class="list-disc pl-6 mt-2 text-gray-600"><li>Set up an OpenAI API key in your Cloudflare Workers environment</li><li>Configure the API endpoint in the backend</li><li>Implement the analysis prompt based on current view and data</li></ul><p class="mt-4 text-gray-600">For now, you can manually compare the charts to identify:</p><ul class="list-disc pl-6 mt-2 text-gray-600"><li>Gaps between client performance and benchmarks</li><li>Opportunities to increase Active Supervision time</li><li>Areas where client is spending too much time on non-value activities</li><li>Process efficiency improvements (increase PR, reduce DO)</li></ul>';
-}
+// Add client data entry from form
+function addClientEntry() {
+    const formData = {
+        TYPE: document.getElementById('entryType').value,
+        REGION: document.getElementById('entryRegion').value,
+        COUNTRY: document.getElementById('entryCountry').value,
+        'INDUSTRY 1': document.getElementById('entryIndustry').value,
+        STREAM: document.getElementById('entryStream').value,

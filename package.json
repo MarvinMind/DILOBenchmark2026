@@ -13,6 +13,7 @@
     "test": "curl http://localhost:3000"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "hono": "^4.11.3",
     "xlsx": "^0.18.5"
   },

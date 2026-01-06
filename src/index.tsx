@@ -4,82 +4,9 @@ import { serveStatic } from 'hono/cloudflare-workers'
 
 const app = new Hono()
 
-// Enable CORS for API routes
 app.use('/api/*', cors())
-
-// Serve static files
 app.use('/static/*', serveStatic({ root: './public' }))
 
-// Authentication middleware (simplified - you'll want to enhance this)
-const authMiddleware = async (c: any, next: any) => {
-  const session = c.req.header('X-Session-Token')
-  // For now, we'll skip authentication - you can add it later
-  await next()
-}
-
-// API Routes
-app.post('/api/auth/login', async (c) => {
-  const { username, password } = await c.req.json()
-  // TODO: Implement proper authentication
-  if (username && password) {
-    return c.json({ success: true, token: 'demo-token-' + Date.now() })
-  }
-  return c.json({ success: false, message: 'Invalid credentials' }, 401)
-})
-
-// Upload and process client Excel file
-app.post('/api/upload-client-data', async (c) => {
-  try {
-    const formData = await c.req.formData()
-    const file = formData.get('file')
-    const clientName = formData.get('clientName') as string || 'Client'
-    
-    if (!file || !(file instanceof File)) {
-      return c.json({ error: 'No file uploaded' }, 400)
-    }
-
-    // Read file as array buffer
-    const arrayBuffer = await file.arrayBuffer()
-    const base64 = Buffer.from(arrayBuffer).toString('base64')
-    
-    return c.json({ 
-      success: true, 
-      clientName,
-      data: base64,
-      message: 'File uploaded successfully' 
-    })
-  } catch (error: any) {
-    return c.json({ error: error.message }, 500)
-  }
-})
-
-// Get benchmark data statistics
-app.get('/api/benchmark-stats', async (c) => {
-  const filters = {
-    type: c.req.query('type'),
-    region: c.req.query('region'),
-    country: c.req.query('country'),
-    industry: c.req.query('industry'),
-    workstream: c.req.query('workstream')
-  }
-  
-  // TODO: Query from D1 database
-  // For now, return sample data structure
-  return c.json({
-    workCategories: {
-      AS: 1.5, PS: 2.0, TR: 0.5, AD: 1.8, MW: 1.2, TL: 0.8, AV: 0.2
-    },
-    vaNva: {
-      VA: 45, NVA: 55
-    },
-    processStudies: {
-      PR: 60, RO: 25, DO: 15
-    },
-    filters
-  })
-})
-
-// Main page
 app.get('/', (c) => {
   return c.html(`
 <!DOCTYPE html>
@@ -93,57 +20,41 @@ app.get('/', (c) => {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist@2.26.0/plotly.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
     <style>
         .tab-content { display: none; }
         .tab-content.active { display: block; }
-        .logo-dark { display: none; }
-        .logo-light { display: block; }
-        @media (prefers-color-scheme: dark) {
-            .logo-dark { display: block; }
-            .logo-light { display: none; }
-        }
         .sidebar {
             position: fixed;
             left: 0;
             top: 0;
             bottom: 0;
-            width: 300px;
+            width: 320px;
             background: #f8f9fa;
             padding: 20px;
             overflow-y: auto;
             border-right: 1px solid #ddd;
         }
         .main-content {
-            margin-left: 320px;
+            margin-left: 340px;
             padding: 20px;
         }
         @media (prefers-color-scheme: dark) {
-            .sidebar {
-                background: #1e293b;
-                border-right: 1px solid #334155;
-            }
-            body {
-                background: #0f172a;
-                color: #e2e8f0;
-            }
+            .sidebar { background: #1e293b; border-right: 1px solid #334155; }
+            body { background: #0f172a; color: #e2e8f0; }
+            input, select, textarea { background: #334155; color: #e2e8f0; border-color: #475569; }
         }
-        .chart-container {
-            position: relative;
-            height: 400px;
-            margin-bottom: 20px;
-        }
-        .stacked-bar-container {
-            height: 100px;
-            margin-bottom: 20px;
+        .stacked-bar-container { height: 100px; margin-bottom: 20px; }
+        .form-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        @media (prefers-color-scheme: dark) {
+            .form-section { background: #1e293b; }
         }
     </style>
 </head>
 <body class="bg-gray-50 dark:bg-gray-900">
-    <!-- Sidebar -->
     <div class="sidebar">
         <div class="mb-6">
             <h2 class="text-xl font-bold mb-4">DILO Benchmark</h2>
+            <p class="text-sm text-gray-600 dark:text-gray-400">2,171 observations</p>
         </div>
         
         <div class="mb-6">
@@ -151,56 +62,41 @@ app.get('/', (c) => {
             
             <div class="mb-3">
                 <label class="block text-sm font-medium mb-1">Study Type</label>
-                <select id="filterType" class="w-full p-2 border rounded">
-                    <option value="All">All</option>
-                    <option value="Process">Process</option>
-                    <option value="Sales">Sales</option>
-                    <option value="Supervision">Supervision</option>
+                <select id="filterType" class="w-full p-2 border rounded text-sm">
+                    <!-- Populated dynamically -->
                 </select>
             </div>
             
             <div class="mb-3">
                 <label class="block text-sm font-medium mb-1">Region</label>
-                <select id="filterRegion" class="w-full p-2 border rounded">
-                    <option value="All">All</option>
-                    <option value="Europe">Europe</option>
-                    <option value="North America">North America</option>
-                    <option value="South East Asia">South East Asia</option>
+                <select id="filterRegion" class="w-full p-2 border rounded text-sm">
+                    <!-- Populated dynamically -->
                 </select>
             </div>
             
             <div class="mb-3">
                 <label class="block text-sm font-medium mb-1">Country</label>
-                <select id="filterCountry" class="w-full p-2 border rounded">
-                    <option value="All">All</option>
-                    <option value="United Kingdom">United Kingdom</option>
-                    <option value="United States of America">United States of America</option>
-                    <option value="Singapore">Singapore</option>
+                <select id="filterCountry" class="w-full p-2 border rounded text-sm">
+                    <!-- Populated dynamically -->
                 </select>
             </div>
             
             <div class="mb-3">
                 <label class="block text-sm font-medium mb-1">Industry</label>
-                <select id="filterIndustry" class="w-full p-2 border rounded">
-                    <option value="All">All</option>
-                    <option value="Financial Services">Financial Services</option>
-                    <option value="Healthcare and Life Sciences">Healthcare and Life Sciences</option>
+                <select id="filterIndustry" class="w-full p-2 border rounded text-sm">
+                    <!-- Populated dynamically -->
                 </select>
             </div>
             
             <div class="mb-3">
                 <label class="block text-sm font-medium mb-1">Workstream</label>
-                <select id="filterWorkstream" class="w-full p-2 border rounded">
-                    <option value="All">All</option>
-                    <option value="Finance and Revenue">Finance and Revenue</option>
-                    <option value="HR">HR</option>
-                    <option value="IT">IT</option>
-                    <option value="Operations">Operations</option>
+                <select id="filterWorkstream" class="w-full p-2 border rounded text-sm">
+                    <!-- Populated dynamically -->
                 </select>
             </div>
             
-            <button onclick="applyFilters()" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
-                Apply Filters
+            <button onclick="applyFilters()" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700 mb-4">
+                <i class="fas fa-filter mr-2"></i>Apply Filters
             </button>
         </div>
         
@@ -211,29 +107,31 @@ app.get('/', (c) => {
             
             <div class="mb-3">
                 <label class="block text-sm font-medium mb-1">Client Name</label>
-                <input type="text" id="clientName" value="Client" class="w-full p-2 border rounded">
+                <input type="text" id="clientName" value="Client" class="w-full p-2 border rounded text-sm">
             </div>
             
             <div class="mb-3">
                 <input type="file" id="clientFile" accept=".xlsx,.xls" class="w-full text-sm">
             </div>
             
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-2 gap-2 mb-3">
                 <button onclick="downloadTemplate()" class="bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm">
                     <i class="fas fa-download mr-1"></i> Template
                 </button>
-                <button onclick="addToBenchmarks()" class="bg-purple-600 text-white p-2 rounded hover:bg-purple-700 text-sm">
-                    <i class="fas fa-plus mr-1"></i> Add
+                <button onclick="clearClientData()" class="bg-red-600 text-white p-2 rounded hover:bg-red-700 text-sm">
+                    <i class="fas fa-trash mr-1"></i> Clear
                 </button>
             </div>
+            
+            <button onclick="addToBenchmarks()" class="w-full bg-purple-600 text-white p-2 rounded hover:bg-purple-700 text-sm">
+                <i class="fas fa-plus mr-1"></i> Add to Benchmarks
+            </button>
         </div>
     </div>
 
-    <!-- Main Content -->
     <div class="main-content">
         <h1 class="text-3xl font-bold mb-6">DILO Benchmark Analysis</h1>
         
-        <!-- Tabs -->
         <div class="mb-4 border-b">
             <nav class="flex space-x-4">
                 <button onclick="showTab('work')" class="tab-btn px-4 py-2 font-medium border-b-2 border-blue-600" data-tab="work">
@@ -245,22 +143,21 @@ app.get('/', (c) => {
                 <button onclick="showTab('process')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="process">
                     Process Studies
                 </button>
+                <button onclick="showTab('entry')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="entry">
+                    <i class="fas fa-keyboard mr-2"></i>Data Entry
+                </button>
             </nav>
         </div>
         
-        <!-- Tab Content -->
+        <!-- Work Category Tab -->
         <div id="workTab" class="tab-content active">
-            <div class="mb-4 flex gap-4">
-                <div>
-                    <label class="block text-sm font-medium mb-1">Work View</label>
-                    <select id="workView" onchange="updateWorkView()" class="p-2 border rounded">
-                        <option value="horizontal">Horizontal Box Graph</option>
-                        <option value="pie">Pie Chart</option>
-                        <option value="box">Box and Whisker Plot</option>
-                        <option value="scatter">Scatter Graph</option>
-                        <option value="histogram">Histogram</option>
-                    </select>
-                </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-1">Work View</label>
+                <select id="workView" onchange="updateWorkView()" class="p-2 border rounded">
+                    <option value="horizontal">Horizontal Box Graph</option>
+                    <option value="pie">Pie Chart</option>
+                    <option value="box">Box and Whisker Plot</option>
+                </select>
             </div>
             
             <div id="workCharts">
@@ -278,7 +175,7 @@ app.get('/', (c) => {
                     <div class="stacked-bar-container">
                         <canvas id="workClientChart"></canvas>
                     </div>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">Upload client data to see comparison</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Upload or enter client data to see comparison</p>
                 </div>
                 
                 <div class="mb-4">
@@ -290,6 +187,7 @@ app.get('/', (c) => {
             </div>
         </div>
         
+        <!-- VA vs NVA Tab -->
         <div id="vaNvaTab" class="tab-content">
             <div class="mb-4">
                 <label class="block text-sm font-medium mb-1">VA vs NVA View</label>
@@ -297,7 +195,6 @@ app.get('/', (c) => {
                     <option value="horizontal">Horizontal Box Graph</option>
                     <option value="pie">Pie Chart</option>
                     <option value="box">Box and Whisker Plot</option>
-                    <option value="histogram">Histogram</option>
                 </select>
             </div>
             
@@ -327,6 +224,7 @@ app.get('/', (c) => {
             </div>
         </div>
         
+        <!-- Process Studies Tab -->
         <div id="processTab" class="tab-content">
             <div class="mb-4">
                 <label class="block text-sm font-medium mb-1">Process View</label>
@@ -334,7 +232,6 @@ app.get('/', (c) => {
                     <option value="horizontal">Horizontal Box Graph</option>
                     <option value="pie">Pie Chart</option>
                     <option value="box">Box and Whisker Plot</option>
-                    <option value="scatter">Scatter Graph</option>
                 </select>
             </div>
             
@@ -361,6 +258,129 @@ app.get('/', (c) => {
                         <canvas id="processBestPracticeChart"></canvas>
                     </div>
                 </div>
+            </div>
+        </div>
+        
+        <!-- Data Entry Tab -->
+        <div id="entryTab" class="tab-content">
+            <h3 class="text-2xl font-semibold mb-4">Direct Data Entry</h3>
+            <p class="text-gray-600 dark:text-gray-400 mb-6">Enter client observation data directly into the system</p>
+            
+            <form id="clientEntryForm" class="form-section" onsubmit="event.preventDefault(); addClientEntry();">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Study Type *</label>
+                        <select id="entryType" required class="w-full p-2 border rounded">
+                            <option value="Supervision">Supervision</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Process">Process</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Region *</label>
+                        <select id="entryRegion" required class="w-full p-2 border rounded">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Country *</label>
+                        <select id="entryCountry" required class="w-full p-2 border rounded">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Industry *</label>
+                        <select id="entryIndustry" required class="w-full p-2 border rounded">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Workstream *</label>
+                        <select id="entryStream" required class="w-full p-2 border rounded">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+                
+                <h4 class="font-semibold mb-3">Work Categories (hours)</h4>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+                    <div>
+                        <label class="block text-sm mb-1">Active Supervision</label>
+                        <input type="number" id="entryAS" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Passive Supervision</label>
+                        <input type="number" id="entryPS" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Training</label>
+                        <input type="number" id="entryTR" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Administration</label>
+                        <input type="number" id="entryAD" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Manual Work</label>
+                        <input type="number" id="entryMW" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Travelling</label>
+                        <input type="number" id="entryTL" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Available</label>
+                        <input type="number" id="entryAV" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                </div>
+                
+                <h4 class="font-semibold mb-3">VA/NVA (hours or %)</h4>
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div>
+                        <label class="block text-sm mb-1">Value Add (VA)</label>
+                        <input type="number" id="entryVA" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Non-Value Add (NVA)</label>
+                        <input type="number" id="entryNVA" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                </div>
+                
+                <h4 class="font-semibold mb-3">Process Studies (% or hours)</h4>
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <div>
+                        <label class="block text-sm mb-1">Productive (PR)</label>
+                        <input type="number" id="entryPR" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Ready/Other (RO)</label>
+                        <input type="number" id="entryRO" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">Delays/Other (DO)</label>
+                        <input type="number" id="entryDO" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
+                    </div>
+                </div>
+                
+                <div class="flex gap-3">
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
+                        <i class="fas fa-plus mr-2"></i>Add Entry
+                    </button>
+                    <button type="reset" class="bg-gray-500 text-white px-6 py-2 rounded hover:bg-gray-600">
+                        <i class="fas fa-redo mr-2"></i>Reset Form
+                    </button>
+                </div>
+            </form>
+            
+            <div id="entryStatus" class="mt-4 p-4 bg-blue-50 dark:bg-blue-900 rounded hidden">
+                <p class="text-blue-800 dark:text-blue-100">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    <span id="entryStatusText"></span>
+                </p>
             </div>
         </div>
         
