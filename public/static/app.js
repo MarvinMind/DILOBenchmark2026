@@ -121,6 +121,11 @@ const processColors = {
     'DO': 'rgb(255,0,0)'
 };
 
+// Register Chart.js datalabels plugin globally
+if (typeof ChartDataLabels !== 'undefined') {
+    Chart.register(ChartDataLabels);
+}
+
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('Initializing application...');
@@ -386,16 +391,30 @@ function createStackedBarChart(canvasId, data, colors, labels) {
                     }
                 },
                 datalabels: {
-                    display: true,
-                    color: '#000',
+                    display: function(context) {
+                        // Only show if value > 3%
+                        return context.dataset.data[0] > 3;
+                    },
+                    color: function(context) {
+                        // Use black for light colors, white for dark colors
+                        const bgColor = context.dataset.backgroundColor;
+                        // Simple heuristic: use white for darker colors
+                        if (bgColor === 'rgb(0,130,0)' || bgColor === 'rgb(0,0,255)' || 
+                            bgColor === 'rgb(204,51,103)' || bgColor === 'rgb(255,0,0)' ||
+                            bgColor === 'rgb(138,43,226)') {
+                            return '#fff';
+                        }
+                        return '#000';
+                    },
                     font: {
                         weight: 'bold',
-                        size: 14
+                        size: 13
                     },
                     formatter: function(value, context) {
-                        // Only show label if percentage is > 3% (to avoid clutter)
-                        return value > 3 ? value.toFixed(1) + '%' : '';
-                    }
+                        return value.toFixed(1) + '%';
+                    },
+                    anchor: 'center',
+                    align: 'center'
                 }
             },
             scales: {
@@ -454,7 +473,14 @@ function createPieChart(canvasId, data, colors, labels) {
             maintainAspectRatio: false,
             plugins: {
                 legend: {
-                    position: 'bottom'
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 15,
+                        padding: 10,
+                        font: {
+                            size: 11
+                        }
+                    }
                 },
                 tooltip: {
                     callbacks: {
@@ -465,7 +491,10 @@ function createPieChart(canvasId, data, colors, labels) {
                     }
                 },
                 datalabels: {
-                    display: true,
+                    display: function(context) {
+                        const percentage = ((context.dataset.data[context.dataIndex] / total) * 100);
+                        return percentage > 3;
+                    },
                     color: '#fff',
                     font: {
                         weight: 'bold',
@@ -473,9 +502,13 @@ function createPieChart(canvasId, data, colors, labels) {
                     },
                     formatter: function(value, context) {
                         const percentage = ((value / total) * 100).toFixed(1);
-                        // Only show label if percentage is > 3%
-                        return percentage > 3 ? percentage + '%' : '';
-                    }
+                        return percentage + '%';
+                    },
+                    anchor: 'center',
+                    align: 'center',
+                    offset: 0,
+                    textStrokeColor: '#000',
+                    textStrokeWidth: 2
                 }
             }
         }
