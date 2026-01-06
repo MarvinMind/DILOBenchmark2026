@@ -43,7 +43,8 @@ app.get('/', (c) => {
             body { background: #0f172a; color: #e2e8f0; }
             input, select, textarea { background: #334155; color: #e2e8f0; border-color: #475569; }
         }
-        .stacked-bar-container { height: 100px; margin-bottom: 20px; }
+        .stacked-bar-container { height: 120px; margin-bottom: 20px; position: relative; }
+        .stacked-bar-container canvas { width: 100% !important; height: 100% !important; }
         .form-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
         @media (prefers-color-scheme: dark) {
             .form-section { background: #1e293b; }
