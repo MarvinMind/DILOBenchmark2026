@@ -38,8 +38,25 @@
    - **30 Industries**: From Agriculture to Waste Management
    - **26 Workstreams**: Account Management to Wall to Wall
 3. **Box and Whisker Plots**: Added using Plotly.js for all three analysis categories
-4. **Data Entry Form**: New tab allows direct data entry without Excel files
-5. **Best Practice Integration**: Loads and displays real best practice data by industry/workstream
+4. **Sales DILO Codes**: Added specialized work categories for Sales DILO studies:
+   - **AS**: Active Sales
+   - **PS**: Passive Sales
+   - **SK**: Product/Service Related
+   - **MK**: Marketing & Merchandising
+   - **AD**: Administration
+   - **CO**: Collections & Payments
+   - **TL**: Traveling
+   - **AV**: Available
+   - Charts automatically switch between Supervision codes (TR, MW) and Sales codes (SK, MK, CO) based on study type
+5. **Spreadsheet-Style Data Entry**: New multi-row data entry interface:
+   - Enter ALL DILOs at once in a spreadsheet-like table
+   - Add/delete rows as needed
+   - Dropdowns auto-populated with real filter options
+   - Pending approval workflow: compare data to benchmarks BEFORE saving to database
+   - Yellow info banner shows pending observations count
+   - "Compare to Benchmarks" button to preview data in charts
+   - "Save to Database" button to permanently add data (requires confirmation)
+6. **Best Practice Integration**: Loads and displays real best practice data by industry/workstream
 
 ## Architecture
 
@@ -53,7 +70,8 @@
   STREAM: 'Finance and Revenue' | 'HR' | 'IT' | 'Operations',
   COUNTRY: string,
   INDUSTRY: string,
-  // Work Categories (hours)
+  
+  // Work Categories - Supervision/Process (hours)
   AS: number,  // Active Supervision
   PS: number,  // Passive Supervision
   TR: number,  // Training
@@ -61,9 +79,21 @@
   MW: number,  // Manual Work
   TL: number,  // Travelling
   AV: number,  // Available
+  
+  // Work Categories - Sales (hours)
+  AS: number,  // Active Sales (reused code)
+  PS: number,  // Passive Sales (reused code)
+  SK: number,  // Product/Service Related
+  MK: number,  // Marketing & Merchandising
+  AD: number,  // Administration (reused code)
+  CO: number,  // Collections & Payments
+  TL: number,  // Traveling (reused code)
+  AV: number,  // Available (reused code)
+  
   // VA/NVA (percentages)
   VA: number,  // Value Add
   NVA: number, // Non-Value Add
+  
   // Process Studies (percentages)
   PR: number,  // Productive
   RO: number,  // Ready/Other
@@ -101,13 +131,41 @@
    - VA vs NVA Analysis
    - Process Studies
 
-### Uploading Client Data
+### Entering Client Data
+
+#### Option 1: Spreadsheet-Style Entry (Recommended)
+
+1. **Navigate to Data Entry Tab**: Click the "Data Entry" tab
+2. **Add Rows**: Click "Add Row" button to add multiple observations
+3. **Fill Data**: 
+   - Select Type (Supervision/Sales/Process) - this determines which work categories to use
+   - Choose Region, Country, Industry, and Workstream from dropdowns
+   - Enter work category values:
+     - For **Supervision**: AS, PS, TR, AD, MW, TL, AV
+     - For **Sales**: AS, PS, SK, MK, AD, CO, TL, AV
+     - For **Process**: Only PR, RO, DO (work categories not used)
+   - Enter VA/NVA percentages
+   - Enter Process Study values (if applicable)
+4. **Compare First**: Click "Compare to Benchmarks" to preview your data in charts
+   - Data is held in pending state (yellow info banner appears)
+   - All charts update to show your client data vs benchmarks
+   - Review and verify the data looks correct
+5. **Save to Database**: Once satisfied, click "Save to Database"
+   - Confirmation dialog appears
+   - Data is permanently added to benchmark database
+   - Pending data is cleared
+
+#### Option 2: Excel Upload
 
 1. **Download Template**: Click "Template" button in sidebar
 2. **Fill Template**: Add your client's DILO data to the Excel file
-3. **Required Columns**: AS, PS, TR, AD, MW, TL, AV, VA, NVA, PR, RO, DO
-4. **Upload**: Click file input and select your filled template
-5. **View Results**: Client data automatically overlays on all charts in red
+   - Template includes examples for Supervision, Sales, and Process studies
+   - Required Columns: TYPE, REGION, COUNTRY, INDUSTRY 1, STREAM
+   - Work Categories: AS, PS, TR/SK, AD/MK, MW/CO, TL, AV (use appropriate codes for study type)
+   - VA/NVA: VA, NVA
+   - Process: PR, RO, DO
+3. **Upload**: Click file input and select your filled template
+4. **View Results**: Client data automatically overlays on all charts in red
 
 ### Understanding the Charts
 
@@ -247,16 +305,19 @@ npm run deploy:prod
 - [x] Excel file upload and parsing for client data
 - [x] **Complete data filtering** with all real options:
   - 3 Study Types, 10 Regions, 33 Countries, 30 Industries, 26 Workstreams
-- [x] Work Category Analysis (all 7 categories: AS, PS, TR, AD, MW, TL, AV)
+- [x] **Sales DILO codes**: AS, PS, SK, MK, AD, CO, TL, AV (automatically used when Sales study type selected)
+- [x] **Supervision DILO codes**: AS, PS, TR, AD, MW, TL, AV (used for Supervision and Process studies)
+- [x] Work Category Analysis with dynamic code switching based on study type
 - [x] VA vs NVA Analysis
 - [x] Process Studies Analysis (PR, RO, DO)
 - [x] Horizontal bar charts (stacked)
 - [x] Pie charts
 - [x] **Box and Whisker plots** using Plotly.js
 - [x] Client data overlay on all charts
-- [x] Template download
+- [x] Template download with examples for all study types
 - [x] **Best practice comparison** (real BP data by industry/workstream)
-- [x] **Data entry form** for direct client data input
+- [x] **Spreadsheet-style multi-row data entry** with pending approval workflow
+- [x] **Pending data comparison**: Review client data in charts before saving to database
 - [x] Responsive sidebar layout
 - [x] Dark mode support
 
