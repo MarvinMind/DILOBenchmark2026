@@ -532,6 +532,35 @@ function updateWorkView() {
     console.log('Benchmark percentages:', benchPerc);
     
     if (view === 'horizontal') {
+        const workChartsDiv = document.getElementById('workCharts');
+        if (workChartsDiv) {
+            workChartsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold mb-6">Work Category Distribution</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Amalgamated Analysis Observations over 13 years for All Industries and Workstreams (Averaged)</p>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Benchmark</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="workBenchmarkChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Test File</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="workClientChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Best Practice for All Industries & Workstreams (Averaged)</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="workBestPracticeChart"></canvas>
+                    </div>
+                </div>
+            `;
+        }
+        
         createStackedBarChart('workBenchmarkChart', benchPerc, workCategoryColors, workCategoryLabels);
         
         if (clientData) {
@@ -547,6 +576,33 @@ function updateWorkView() {
             createStackedBarChart('workBestPracticeChart', bpPerc, workCategoryColors, workCategoryLabels);
         }
     } else if (view === 'pie') {
+        const workChartsDiv = document.getElementById('workCharts');
+        if (workChartsDiv) {
+            workChartsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold mb-6">Work Category Distribution</h3>
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <h4 class="chart-title">Benchmark</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="workBenchmarkChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title">Test File</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="workClientChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title">Best Practice</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="workBestPracticeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
         createPieChart('workBenchmarkChart', benchAvg, workCategoryColors, workCategoryLabels);
         
         if (clientData) {
@@ -583,6 +639,34 @@ function updateVaNvaView() {
     const benchPerc = calculatePercentages(benchAvg, vaNvaColumns);
     
     if (view === 'horizontal') {
+        const vaNvaChartsDiv = document.getElementById('vaNvaCharts');
+        if (vaNvaChartsDiv) {
+            vaNvaChartsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold mb-6">VA vs NVA Distribution</h3>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Benchmark</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="vaNvaBenchmarkChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Test File</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="vaNvaClientChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Best Practice</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="vaNvaBestPracticeChart"></canvas>
+                    </div>
+                </div>
+            `;
+        }
+        
         createStackedBarChart('vaNvaBenchmarkChart', benchPerc, vaNvaColors, {});
         
         if (clientData) {
@@ -598,6 +682,33 @@ function updateVaNvaView() {
             createStackedBarChart('vaNvaBestPracticeChart', bpPerc, vaNvaColors, {});
         }
     } else if (view === 'pie') {
+        const vaNvaChartsDiv = document.getElementById('vaNvaCharts');
+        if (vaNvaChartsDiv) {
+            vaNvaChartsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold mb-6">VA vs NVA Distribution</h3>
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <h4 class="chart-title">Benchmark</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="vaNvaBenchmarkChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title">Test File</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="vaNvaClientChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title">Best Practice</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="vaNvaBestPracticeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
         createPieChart('vaNvaBenchmarkChart', benchAvg, vaNvaColors, {});
         
         if (clientData) {
@@ -633,6 +744,34 @@ function updateProcessView() {
     const benchPerc = calculatePercentages(benchAvg, processColumns);
     
     if (view === 'horizontal') {
+        const processChartsDiv = document.getElementById('processCharts');
+        if (processChartsDiv) {
+            processChartsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Benchmark</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="processBenchmarkChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Test File</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="processClientChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Best Practice</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="processBestPracticeChart"></canvas>
+                    </div>
+                </div>
+            `;
+        }
+        
         createStackedBarChart('processBenchmarkChart', benchPerc, processColors, {});
         
         if (clientData) {
@@ -648,6 +787,33 @@ function updateProcessView() {
             createStackedBarChart('processBestPracticeChart', bpPerc, processColors, {});
         }
     } else if (view === 'pie') {
+        const processChartsDiv = document.getElementById('processCharts');
+        if (processChartsDiv) {
+            processChartsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <h4 class="chart-title">Benchmark</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="processBenchmarkChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title">Test File</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="processClientChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title">Best Practice</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="processBestPracticeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
         createPieChart('processBenchmarkChart', benchAvg, processColors, {});
         
         if (clientData) {

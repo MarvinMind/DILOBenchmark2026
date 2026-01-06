@@ -43,8 +43,19 @@ app.get('/', (c) => {
             body { background: #0f172a; color: #e2e8f0; }
             input, select, textarea { background: #334155; color: #e2e8f0; border-color: #475569; }
         }
-        .stacked-bar-container { height: 120px; margin-bottom: 20px; position: relative; }
+        .stacked-bar-container { height: 80px; margin-bottom: 30px; position: relative; }
         .stacked-bar-container canvas { width: 100% !important; height: 100% !important; }
+        .pie-chart-container { height: 350px; margin-bottom: 30px; position: relative; display: flex; justify-content: center; align-items: center; }
+        .pie-chart-container canvas { max-width: 350px; max-height: 350px; width: 100% !important; height: 100% !important; }
+        .chart-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-bottom: 40px; }
+        .chart-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        @media (prefers-color-scheme: dark) {
+            .chart-card { background: #1e293b; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        }
+        .chart-title { font-size: 16px; font-weight: 600; margin-bottom: 15px; text-align: center; color: #374151; }
+        @media (prefers-color-scheme: dark) {
+            .chart-title { color: #e5e7eb; }
+        }
         .form-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
         @media (prefers-color-scheme: dark) {
             .form-section { background: #1e293b; }
@@ -104,15 +115,9 @@ app.get('/', (c) => {
         <hr class="my-4">
         
         <div class="mb-6">
-            <h3 class="font-semibold mb-3">Client Data</h3>
-            <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Use the Data Entry tab to add client observations</p>
-            
-            <button onclick="clearClientData()" class="w-full bg-red-600 text-white p-2 rounded hover:bg-red-700 text-sm mb-2">
-                <i class="fas fa-trash mr-1"></i> Clear Client Data
-            </button>
-            
-            <button onclick="addToBenchmarks()" class="w-full bg-purple-600 text-white p-2 rounded hover:bg-purple-700 text-sm">
-                <i class="fas fa-database mr-1"></i> Save to Database
+            <h3 class="font-semibold mb-3">Actions</h3>
+            <button onclick="downloadTemplate()" class="w-full bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm mb-2">
+                <i class="fas fa-download mr-1"></i> Download Template
             </button>
         </div>
     </div>
@@ -149,25 +154,25 @@ app.get('/', (c) => {
             </div>
             
             <div id="workCharts">
-                <h3 class="text-xl font-semibold mb-4">Work Category Distribution</h3>
+                <h3 class="text-xl font-semibold mb-6">Work Category Distribution</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Amalgamated Analysis Observations over 13 years for All Industries and Workstreams (Averaged)</p>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Benchmark - Amalgamated Analysis</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Benchmark</h4>
                     <div class="stacked-bar-container">
                         <canvas id="workBenchmarkChart"></canvas>
                     </div>
                 </div>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Client Data</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Test File</h4>
                     <div class="stacked-bar-container">
                         <canvas id="workClientChart"></canvas>
                     </div>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">Upload or enter client data to see comparison</p>
                 </div>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Best Practice</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Best Practice for All Industries & Workstreams (Averaged)</h4>
                     <div class="stacked-bar-container">
                         <canvas id="workBestPracticeChart"></canvas>
                     </div>
@@ -187,24 +192,24 @@ app.get('/', (c) => {
             </div>
             
             <div id="vaNvaCharts">
-                <h3 class="text-xl font-semibold mb-4">VA vs NVA Distribution</h3>
+                <h3 class="text-xl font-semibold mb-6">VA vs NVA Distribution</h3>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Benchmark</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Benchmark</h4>
                     <div class="stacked-bar-container">
                         <canvas id="vaNvaBenchmarkChart"></canvas>
                     </div>
                 </div>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Client Data</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Test File</h4>
                     <div class="stacked-bar-container">
                         <canvas id="vaNvaClientChart"></canvas>
                     </div>
                 </div>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Best Practice</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Best Practice</h4>
                     <div class="stacked-bar-container">
                         <canvas id="vaNvaBestPracticeChart"></canvas>
                     </div>
@@ -224,24 +229,24 @@ app.get('/', (c) => {
             </div>
             
             <div id="processCharts">
-                <h3 class="text-xl font-semibold mb-4">Process Study Distribution</h3>
+                <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Benchmark</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Benchmark</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processBenchmarkChart"></canvas>
                     </div>
                 </div>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Client Data</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Test File</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processClientChart"></canvas>
                     </div>
                 </div>
                 
-                <div class="mb-4">
-                    <h4 class="font-medium mb-2">Best Practice</h4>
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title">Best Practice</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processBestPracticeChart"></canvas>
                     </div>
