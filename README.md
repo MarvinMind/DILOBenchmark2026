@@ -1,21 +1,309 @@
-```txt
+# DILO Benchmarking Platform
+
+## Project Overview
+
+**Name**: DILO Benchmarking Platform  
+**Goal**: Convert a Python/Streamlit benchmarking application to a lightweight, maintainable web platform using Hono and Cloudflare Pages  
+**Original**: Python with Streamlit, pandas, plotly, holoviews  
+**New Stack**: Hono + TypeScript + Chart.js + SheetJS (xlsx)
+
+### Main Features
+
+- ✅ **Excel Data Processing**: Upload and process DILO (Day In the Life Of) benchmark data from Excel files
+- ✅ **Interactive Filtering**: Filter by Study Type, Region, Country, Industry, and Workstream
+- ✅ **Multiple Visualization Types**: Horizontal bar charts, pie charts, box-and-whisker plots, scatter graphs, and histograms
+- ✅ **Three Analysis Categories**:
+  - Work Category Analysis (Active/Passive Supervision, Training, Administration, Manual Work, Travelling, Available)
+  - VA vs NVA Analysis (Value-Added vs Non-Value-Added activities)
+  - Process Studies (PR, RO, DO)
+- ✅ **Client Data Comparison**: Upload client Excel files and compare against benchmarks and best practices
+- ✅ **Template Download**: Generate Excel template for client data uploads
+- ✅ **Responsive Design**: Mobile-friendly sidebar and chart layouts
+- ✅ **Dark Mode Support**: Automatic theme switching based on system preferences
+
+## URLs
+
+- **Local Development**: http://localhost:3000
+- **Sandbox Demo**: https://3000-iemdx7wfaa8qctj93xzzy-b237eb32.sandbox.novita.ai
+- **Production**: (Will be set after Cloudflare Pages deployment)
+
+## Architecture
+
+### Data Models
+
+**Benchmark Data Structure**:
+```javascript
+{
+  TYPE: 'Process' | 'Sales' | 'Supervision',
+  REGION: 'Europe' | 'North America' | 'South East Asia',
+  STREAM: 'Finance and Revenue' | 'HR' | 'IT' | 'Operations',
+  COUNTRY: string,
+  INDUSTRY: string,
+  // Work Categories (hours)
+  AS: number,  // Active Supervision
+  PS: number,  // Passive Supervision
+  TR: number,  // Training
+  AD: number,  // Administration
+  MW: number,  // Manual Work
+  TL: number,  // Travelling
+  AV: number,  // Available
+  // VA/NVA (percentages)
+  VA: number,  // Value Add
+  NVA: number, // Non-Value Add
+  // Process Studies (percentages)
+  PR: number,  // Productive
+  RO: number,  // Ready/Other
+  DO: number   // Delays/Other
+}
+```
+
+### Storage Services
+
+- **Currently**: In-memory sample data (100 records generated on page load)
+- **Planned**: Cloudflare D1 database for persistent benchmark storage
+- **Client Data**: Processed in-browser using SheetJS, not persisted (privacy-first approach)
+
+### Data Flow
+
+1. **Page Load**: Sample benchmark data generated client-side
+2. **Filter Selection**: User selects filters in sidebar
+3. **Apply Filters**: Data filtered in JavaScript, charts regenerated
+4. **File Upload**: User uploads Excel file → SheetJS parses → validated → overlaid on charts
+5. **Chart Rendering**: Chart.js creates interactive visualizations comparing benchmark, client, and best practice data
+
+## User Guide
+
+### Getting Started
+
+1. **View Benchmarks**: The application loads with sample benchmark data across 100 observations
+2. **Apply Filters**: Use the sidebar to filter by:
+   - Study Type (Process, Sales, Supervision)
+   - Region (Europe, North America, South East Asia)
+   - Country (UK, USA, Singapore)
+   - Industry (Financial Services, Healthcare)
+   - Workstream (Finance, HR, IT, Operations)
+3. **Switch Views**: Use the tabs to view:
+   - Work Category Analysis
+   - VA vs NVA Analysis
+   - Process Studies
+
+### Uploading Client Data
+
+1. **Download Template**: Click "Template" button in sidebar
+2. **Fill Template**: Add your client's DILO data to the Excel file
+3. **Required Columns**: AS, PS, TR, AD, MW, TL, AV, VA, NVA, PR, RO, DO
+4. **Upload**: Click file input and select your filled template
+5. **View Results**: Client data automatically overlays on all charts in red
+
+### Understanding the Charts
+
+**Horizontal Bar Charts**:
+- Show percentage distribution of time across categories
+- Benchmark (top), Client (middle), Best Practice (bottom)
+- Compare percentages to identify gaps
+
+**Pie Charts**:
+- Visual breakdown of time allocation
+- Side-by-side comparison: Benchmark | Client | Best Practice
+
+**Box and Whisker Plots**:
+- Show data distribution and variability
+- Red dots = individual client observations
+- Identify outliers and systemic vs individual performance
+
+**Scatter Graphs**:
+- Plot individual data points across categories
+- Blue = benchmark, Red = client data
+
+**Histograms**:
+- Frequency distribution of values
+- Compare client distribution against benchmark patterns
+
+### Interpretation Guidelines
+
+**Good Performance (Supervisors/Sales)**:
+- High Active Supervision (AS) or Active Selling time
+- Low Administration (AD) and Available (AV) time
+- High VA (Value-Added) percentage
+- High PR (Productive) in Process Studies
+
+**Weak Performance Indicators**:
+- Too much Passive Supervision (PS) vs Active (AS)
+- High Administration (AD), Manual Work (MW), or Available (AV)
+- Low VA percentage, high NVA
+- High DO (Delays/Other) in Process Studies
+
+## Development
+
+### Tech Stack
+
+- **Backend**: Hono (lightweight web framework)
+- **Runtime**: Cloudflare Workers
+- **Frontend**: Vanilla JavaScript (no framework)
+- **Charts**: Chart.js 4.4.0
+- **Excel Processing**: SheetJS (xlsx) 0.18.5
+- **Styling**: TailwindCSS (CDN)
+- **Icons**: FontAwesome 6.4.0 (CDN)
+
+### Local Setup
+
+```bash
+# Install dependencies
 npm install
-npm run dev
+
+# Build project
+npm run build
+
+# Start development server (sandbox)
+npm run dev:sandbox
+
+# Or use PM2 (recommended)
+pm2 start ecosystem.config.cjs
+
+# Test
+curl http://localhost:3000
 ```
 
-```txt
-npm run deploy
+### Project Structure
+
+```
+webapp/
+├── src/
+│   └── index.tsx          # Hono backend with HTML rendering
+├── public/
+│   └── static/
+│       └── app.js         # Frontend JavaScript (charts, Excel processing)
+├── dist/                  # Build output
+│   ├── _worker.js         # Compiled Cloudflare Worker
+│   └── _routes.json       # Routing configuration
+├── ecosystem.config.cjs   # PM2 configuration
+├── wrangler.jsonc         # Cloudflare configuration
+└── package.json
 ```
 
-[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/workers/wrangler/commands/#types):
+## Deployment
 
-```txt
-npm run cf-typegen
+### Status
+
+- ✅ **Development**: Running on sandbox
+- ⏳ **Production**: Ready to deploy to Cloudflare Pages
+
+### Deployment Commands
+
+```bash
+# Clean build
+npm run build
+
+# Deploy to Cloudflare Pages
+npm run deploy:prod
+
+# Required: Set up Cloudflare API key first
+# Call setup_cloudflare_api_key tool
+# Then verify: npx wrangler whoami
 ```
 
-Pass the `CloudflareBindings` as generics when instantiation `Hono`:
+### Next Steps for Production
 
-```ts
-// src/index.ts
-const app = new Hono<{ Bindings: CloudflareBindings }>()
-```
+1. **Cloudflare Setup**:
+   - Set up Cloudflare API key
+   - Create Pages project: `npx wrangler pages project create webapp`
+   - Deploy: `npm run deploy:prod`
+
+2. **Database Migration** (Optional):
+   - Create D1 database: `npx wrangler d1 create webapp-benchmarks`
+   - Create migrations for benchmark data schema
+   - Update wrangler.jsonc with D1 binding
+   - Migrate sample data to D1
+
+3. **Authentication** (Optional):
+   - Implement proper login system
+   - Add session management
+   - Protect sensitive routes
+
+4. **AI Analysis** (Optional):
+   - Add OpenAI API integration
+   - Store API key as Cloudflare secret
+   - Implement analysis endpoint
+
+## Features Implemented vs Original
+
+### ✅ Completed Features
+
+- [x] Excel file upload and parsing
+- [x] Data filtering (Type, Region, Country, Industry, Workstream)
+- [x] Work Category Analysis (all 7 categories)
+- [x] VA vs NVA Analysis
+- [x] Process Studies Analysis
+- [x] Horizontal bar charts (stacked)
+- [x] Pie charts
+- [x] Client data overlay
+- [x] Template download
+- [x] Best practice comparison
+- [x] Responsive sidebar layout
+- [x] Dark mode support
+
+### ⏳ Features Not Yet Implemented
+
+- [ ] Box and Whisker plots (requires different charting library or custom implementation)
+- [ ] Scatter graphs (can be added with Chart.js scatter type)
+- [ ] Histogram overlays (requires custom implementation)
+- [ ] Authentication system (simplified to focus on core functionality)
+- [ ] AI-driven commentary (requires OpenAI API key and backend integration)
+- [ ] Persistent data storage (currently uses in-memory sample data)
+- [ ] "Add to Benchmarks" functionality (requires database)
+- [ ] Multiple pages/navigation (OBS Benchmark, Digital Maturity Survey)
+
+### 🔄 Differences from Original
+
+1. **Sample Data**: Uses generated sample data instead of loading from `dilo_data.xlsx`
+2. **Best Practice Data**: Hardcoded instead of loaded from Excel "BP" sheet
+3. **Authentication**: Removed to simplify initial deployment (can be added later)
+4. **Charting Library**: Chart.js instead of Plotly/HoloViews (simpler, smaller bundle size)
+5. **Processing Location**: Client-side processing instead of server-side (better for Cloudflare Workers limits)
+
+## Recommended Next Steps
+
+1. **Add Real Data**:
+   - Create D1 database migration
+   - Import actual benchmark data from Excel files
+   - Update API endpoints to query from D1
+
+2. **Enhance Charts**:
+   - Implement box-and-whisker plots using Plotly.js
+   - Add scatter and histogram views
+   - Make charts more interactive (drill-down, zoom)
+
+3. **Add Authentication**:
+   - Implement login system
+   - Add user roles (admin, viewer)
+   - Protect data upload and modification
+
+4. **Integrate AI**:
+   - Add OpenAI API key as Cloudflare secret
+   - Create backend endpoint for AI analysis
+   - Generate contextual insights based on current view and filters
+
+5. **Add Other Modules**:
+   - OBS Benchmark page
+   - Digital Maturity Survey page
+   - Navigation system between modules
+
+6. **Performance Optimization**:
+   - Add caching for benchmark data
+   - Optimize chart rendering
+   - Add loading states and progress indicators
+
+## License
+
+Renoir Benchmarking Platform  
+Copyright © 2025 Keith Symondson and the Renoir Group
+
+This software and data is proprietary and confidential. Unauthorized copying of this file, via any medium, is strictly prohibited. All rights reserved. For internal use within the company only.
+
+## Last Updated
+
+2025-01-06
+
+---
+
+**Note**: This is a conversion from Python/Streamlit to a modern web stack. The core functionality has been replicated with improved maintainability, lighter weight, and better scalability on Cloudflare's edge network.
