@@ -27,6 +27,20 @@
 - **Sandbox Demo**: https://3000-iemdx7wfaa8qctj93xzzy-b237eb32.sandbox.novita.ai
 - **Production**: (Will be set after Cloudflare Pages deployment)
 
+## Recent Updates (2026-01-06)
+
+### ✅ Major Improvements Completed
+
+1. **Real Data Loading**: Now loads actual benchmark data from your Excel file (2,171 observations)
+2. **Complete Filters**: All filters now populated with real data:
+   - **10 Regions**: Africa, Australia NZ, China/HK, Europe, India, Middle East, North America, South America, South East Asia
+   - **33 Countries**: From Argentina to United States
+   - **30 Industries**: From Agriculture to Waste Management
+   - **26 Workstreams**: Account Management to Wall to Wall
+3. **Box and Whisker Plots**: Added using Plotly.js for all three analysis categories
+4. **Data Entry Form**: New tab allows direct data entry without Excel files
+5. **Best Practice Integration**: Loads and displays real best practice data by industry/workstream
+
 ## Architecture
 
 ### Data Models
@@ -229,37 +243,41 @@ npm run deploy:prod
 
 ### ✅ Completed Features
 
-- [x] Excel file upload and parsing
-- [x] Data filtering (Type, Region, Country, Industry, Workstream)
-- [x] Work Category Analysis (all 7 categories)
+- [x] **Real data loading** from Excel (2,171 benchmark records)
+- [x] Excel file upload and parsing for client data
+- [x] **Complete data filtering** with all real options:
+  - 3 Study Types, 10 Regions, 33 Countries, 30 Industries, 26 Workstreams
+- [x] Work Category Analysis (all 7 categories: AS, PS, TR, AD, MW, TL, AV)
 - [x] VA vs NVA Analysis
-- [x] Process Studies Analysis
+- [x] Process Studies Analysis (PR, RO, DO)
 - [x] Horizontal bar charts (stacked)
 - [x] Pie charts
-- [x] Client data overlay
+- [x] **Box and Whisker plots** using Plotly.js
+- [x] Client data overlay on all charts
 - [x] Template download
-- [x] Best practice comparison
+- [x] **Best practice comparison** (real BP data by industry/workstream)
+- [x] **Data entry form** for direct client data input
 - [x] Responsive sidebar layout
 - [x] Dark mode support
 
 ### ⏳ Features Not Yet Implemented
 
-- [ ] Box and Whisker plots (requires different charting library or custom implementation)
 - [ ] Scatter graphs (can be added with Chart.js scatter type)
 - [ ] Histogram overlays (requires custom implementation)
 - [ ] Authentication system (simplified to focus on core functionality)
 - [ ] AI-driven commentary (requires OpenAI API key and backend integration)
-- [ ] Persistent data storage (currently uses in-memory sample data)
-- [ ] "Add to Benchmarks" functionality (requires database)
+- [ ] Persistent data storage with D1 database (currently loads from JSON files)
+- [ ] "Add to Benchmarks" functionality (requires D1 database setup)
 - [ ] Multiple pages/navigation (OBS Benchmark, Digital Maturity Survey)
 
 ### 🔄 Differences from Original
 
-1. **Sample Data**: Uses generated sample data instead of loading from `dilo_data.xlsx`
-2. **Best Practice Data**: Hardcoded instead of loaded from Excel "BP" sheet
+1. ~~**Sample Data**: Uses generated sample data instead of loading from `dilo_data.xlsx`~~ ✅ NOW USES REAL DATA (2,171 records)
+2. ~~**Best Practice Data**: Hardcoded instead of loaded from Excel "BP" sheet~~  ✅ NOW LOADS REAL BP DATA
 3. **Authentication**: Removed to simplify initial deployment (can be added later)
-4. **Charting Library**: Chart.js instead of Plotly/HoloViews (simpler, smaller bundle size)
-5. **Processing Location**: Client-side processing instead of server-side (better for Cloudflare Workers limits)
+4. **Charting Library**: Uses both Chart.js AND Plotly.js (Plotly for box-whisker plots)
+5. **Processing Location**: Client-side processing instead of server-side (better for Cloudflare Workers)
+6. **Data Storage**: JSON files loaded on startup instead of D1 database (can migrate to D1 later)
 
 ## Recommended Next Steps
 
