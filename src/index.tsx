@@ -103,28 +103,15 @@ app.get('/', (c) => {
         <hr class="my-4">
         
         <div class="mb-6">
-            <h3 class="font-semibold mb-3">Upload Client Data</h3>
+            <h3 class="font-semibold mb-3">Client Data</h3>
+            <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Use the Data Entry tab to add client observations</p>
             
-            <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Client Name</label>
-                <input type="text" id="clientName" value="Client" class="w-full p-2 border rounded text-sm">
-            </div>
-            
-            <div class="mb-3">
-                <input type="file" id="clientFile" accept=".xlsx,.xls" class="w-full text-sm">
-            </div>
-            
-            <div class="grid grid-cols-2 gap-2 mb-3">
-                <button onclick="downloadTemplate()" class="bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm">
-                    <i class="fas fa-download mr-1"></i> Template
-                </button>
-                <button onclick="clearClientData()" class="bg-red-600 text-white p-2 rounded hover:bg-red-700 text-sm">
-                    <i class="fas fa-trash mr-1"></i> Clear
-                </button>
-            </div>
+            <button onclick="clearClientData()" class="w-full bg-red-600 text-white p-2 rounded hover:bg-red-700 text-sm mb-2">
+                <i class="fas fa-trash mr-1"></i> Clear Client Data
+            </button>
             
             <button onclick="addToBenchmarks()" class="w-full bg-purple-600 text-white p-2 rounded hover:bg-purple-700 text-sm">
-                <i class="fas fa-plus mr-1"></i> Add to Benchmarks
+                <i class="fas fa-database mr-1"></i> Save to Database
             </button>
         </div>
     </div>

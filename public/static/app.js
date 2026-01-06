@@ -51,12 +51,15 @@ const processColors = {
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', async () => {
+    console.log('Initializing application...');
     await loadRealBenchmarkData();
     await loadRealBestPracticeData();
+    console.log('Data loaded, populating filters...');
     populateFilters();
     populateEntryForm();  // Also populate the data entry form
+    console.log('Filters populated, initializing charts...');
     initializeCharts();
-    setupFileUpload();
+    console.log('Initialization complete!');
     
     // Add filter change listeners
     ['filterType', 'filterRegion', 'filterCountry', 'filterIndustry', 'filterWorkstream'].forEach(id => {
@@ -219,6 +222,7 @@ function getBestPracticeForFilters() {
 function calculateAverages(data, columns) {
     if (!data || data.length === 0) return {};
     
+    console.log('calculateAverages called with columns:', columns);
     const sums = {};
     columns.forEach(col => sums[col] = 0);
     
@@ -233,6 +237,7 @@ function calculateAverages(data, columns) {
         averages[col] = sums[col] / data.length;
     });
     
+    console.log('calculateAverages result:', averages);
     return averages;
 }
 
@@ -262,8 +267,13 @@ function convertBPToPercentages(bpData, columns) {
 
 // Create horizontal stacked bar chart
 function createStackedBarChart(canvasId, data, colors, labels) {
+    console.log('createStackedBarChart called for', canvasId, 'with data:', data);
     const canvas = document.getElementById(canvasId);
-    if (!canvas) return;
+    if (!canvas) {
+        console.error('Canvas not found:', canvasId);
+        return;
+    }
+    console.log('Canvas found:', canvasId);
     
     const ctx = canvas.getContext('2d');
     if (canvas.chart) {
@@ -277,7 +287,10 @@ function createStackedBarChart(canvasId, data, colors, labels) {
         borderWidth: 0
     }));
     
-    canvas.chart = new Chart(ctx, {
+    console.log('Creating chart with', datasets.length, 'datasets');
+    
+    try {
+        canvas.chart = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: [''],
@@ -317,6 +330,10 @@ function createStackedBarChart(canvasId, data, colors, labels) {
             }
         }
     });
+        console.log('Chart created successfully for', canvasId);
+    } catch (error) {
+        console.error('Error creating chart for', canvasId, ':', error);
+    }
 }
 
 // Create pie chart
@@ -452,12 +469,17 @@ function applyFilters() {
 
 // Update work category charts
 function updateWorkView() {
+    console.log('updateWorkView called');
     const view = document.getElementById('workView')?.value || 'horizontal';
+    console.log('View mode:', view);
     const workColumns = ['AS', 'PS', 'TR', 'AD', 'MW', 'TL', 'AV'];
     
     const filtered = filterData(benchmarkData).filter(row => row.TYPE !== 'Process');
+    console.log('Filtered benchmark data:', filtered.length, 'records');
     const benchAvg = calculateAverages(filtered, workColumns);
+    console.log('Benchmark averages:', benchAvg);
     const benchPerc = calculatePercentages(benchAvg, workColumns);
+    console.log('Benchmark percentages:', benchPerc);
     
     if (view === 'horizontal') {
         createStackedBarChart('workBenchmarkChart', benchPerc, workCategoryColors, workCategoryLabels);
@@ -710,3 +732,55 @@ function addClientEntry() {
         COUNTRY: document.getElementById('entryCountry').value,
         'INDUSTRY 1': document.getElementById('entryIndustry').value,
         STREAM: document.getElementById('entryStream').value,
+        AS: parseFloat(document.getElementById('entryAS').value) || 0,
+        PS: parseFloat(document.getElementById('entryPS').value) || 0,
+        TR: parseFloat(document.getElementById('entryTR').value) || 0,
+        AD: parseFloat(document.getElementById('entryAD').value) || 0,
+        MW: parseFloat(document.getElementById('entryMW').value) || 0,
+        TL: parseFloat(document.getElementById('entryTL').value) || 0,
+        AV: parseFloat(document.getElementById('entryAV').value) || 0,
+        VA: parseFloat(document.getElementById('entryVA').value) || 0,
+        NVA: parseFloat(document.getElementById('entryNVA').value) || 0,
+        PR: parseFloat(document.getElementById('entryPR').value) || 0,
+        RO: parseFloat(document.getElementById('entryRO').value) || 0,
+        DO: parseFloat(document.getElementById('entryDO').value) || 0
+    };
+    
+    if (!clientData) {
+        clientData = [];
+    }
+    
+    clientData.push(formData);
+    
+    alert(`Entry added successfully! Total client records: ${clientData.length}`);
+    document.getElementById('clientEntryForm').reset();
+    
+    initializeCharts();
+}
+
+// Clear all client data
+function clearClientData() {
+    if (confirm('Are you sure you want to clear all client data?')) {
+        clientData = null;
+        initializeCharts();
+        alert('Client data cleared.');
+    }
+}
+
+// Add to benchmarks (placeholder - requires D1 database)
+function addToBenchmarks() {
+    if (!clientData) {
+        alert('Please upload or enter client data first.');
+        return;
+    }
+    
+    alert(`This feature will add ${clientData.length} client records to the benchmark database. This requires Cloudflare D1 setup. See README for implementation details.`);
+}
+
+// Generate AI analysis (placeholder)
+function generateAIAnalysis() {
+    const analysisDiv = document.getElementById('aiAnalysis');
+    if (!analysisDiv) return;
+    
+    analysisDiv.innerHTML = '<p class="text-gray-600">AI analysis requires OpenAI API integration. To enable:</p><ul class="list-disc pl-6 mt-2 text-gray-600"><li>Add OpenAI API key as Cloudflare secret</li><li>Implement backend endpoint for analysis</li><li>Generate insights based on current filters and data</li></ul>';
+}
