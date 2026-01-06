@@ -251,125 +251,62 @@ app.get('/', (c) => {
         
         <!-- Data Entry Tab -->
         <div id="entryTab" class="tab-content">
-            <h3 class="text-2xl font-semibold mb-4">Direct Data Entry</h3>
-            <p class="text-gray-600 dark:text-gray-400 mb-6">Enter client observation data directly into the system</p>
+            <h3 class="text-2xl font-semibold mb-4">Spreadsheet Data Entry</h3>
+            <p class="text-gray-600 dark:text-gray-400 mb-4">Enter multiple client observations in spreadsheet format. Data is held pending until you click "Compare to Benchmarks" or "Save to Database".</p>
             
-            <form id="clientEntryForm" class="form-section" onsubmit="event.preventDefault(); addClientEntry();">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                    <div>
-                        <label class="block text-sm font-medium mb-1">Study Type *</label>
-                        <select id="entryType" required class="w-full p-2 border rounded">
-                            <option value="Supervision">Supervision</option>
-                            <option value="Sales">Sales</option>
-                            <option value="Process">Process</option>
-                        </select>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium mb-1">Region *</label>
-                        <select id="entryRegion" required class="w-full p-2 border rounded">
-                            <!-- Populated dynamically -->
-                        </select>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium mb-1">Country *</label>
-                        <select id="entryCountry" required class="w-full p-2 border rounded">
-                            <!-- Populated dynamically -->
-                        </select>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium mb-1">Industry *</label>
-                        <select id="entryIndustry" required class="w-full p-2 border rounded">
-                            <!-- Populated dynamically -->
-                        </select>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium mb-1">Workstream *</label>
-                        <select id="entryStream" required class="w-full p-2 border rounded">
-                            <!-- Populated dynamically -->
-                        </select>
-                    </div>
-                </div>
-                
-                <h4 class="font-semibold mb-3">Work Categories (hours)</h4>
-                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
-                    <div>
-                        <label class="block text-sm mb-1">Active Supervision</label>
-                        <input type="number" id="entryAS" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Passive Supervision</label>
-                        <input type="number" id="entryPS" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Training</label>
-                        <input type="number" id="entryTR" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Administration</label>
-                        <input type="number" id="entryAD" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Manual Work</label>
-                        <input type="number" id="entryMW" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Travelling</label>
-                        <input type="number" id="entryTL" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Available</label>
-                        <input type="number" id="entryAV" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                </div>
-                
-                <h4 class="font-semibold mb-3">VA/NVA (hours or %)</h4>
-                <div class="grid grid-cols-2 gap-3 mb-6">
-                    <div>
-                        <label class="block text-sm mb-1">Value Add (VA)</label>
-                        <input type="number" id="entryVA" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Non-Value Add (NVA)</label>
-                        <input type="number" id="entryNVA" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                </div>
-                
-                <h4 class="font-semibold mb-3">Process Studies (% or hours)</h4>
-                <div class="grid grid-cols-3 gap-3 mb-6">
-                    <div>
-                        <label class="block text-sm mb-1">Productive (PR)</label>
-                        <input type="number" id="entryPR" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Ready/Other (RO)</label>
-                        <input type="number" id="entryRO" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                    <div>
-                        <label class="block text-sm mb-1">Delays/Other (DO)</label>
-                        <input type="number" id="entryDO" step="0.1" min="0" value="0" class="w-full p-2 border rounded">
-                    </div>
-                </div>
-                
-                <div class="flex gap-3">
-                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
-                        <i class="fas fa-plus mr-2"></i>Add Entry
-                    </button>
-                    <button type="reset" class="bg-gray-500 text-white px-6 py-2 rounded hover:bg-gray-600">
-                        <i class="fas fa-redo mr-2"></i>Reset Form
-                    </button>
-                </div>
-            </form>
+            <div class="mb-4 flex gap-3">
+                <button onclick="addNewRow()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                    <i class="fas fa-plus mr-2"></i>Add Row
+                </button>
+                <button onclick="compareClientData()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    <i class="fas fa-chart-bar mr-2"></i>Compare to Benchmarks
+                </button>
+                <button onclick="clearAllRows()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+                    <i class="fas fa-trash mr-2"></i>Clear All
+                </button>
+                <button onclick="addToBenchmarks()" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">
+                    <i class="fas fa-database mr-2"></i>Save to Database
+                </button>
+            </div>
             
-            <div id="entryStatus" class="mt-4 p-4 bg-blue-50 dark:bg-blue-900 rounded hidden">
-                <p class="text-blue-800 dark:text-blue-100">
-                    <i class="fas fa-info-circle mr-2"></i>
-                    <span id="entryStatusText"></span>
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-x-auto">
+                <table id="dataEntryTable" class="w-full text-sm">
+                    <thead class="bg-gray-100 dark:bg-gray-700 sticky top-0">
+                        <tr>
+                            <th class="p-2 border">#</th>
+                            <th class="p-2 border">Type</th>
+                            <th class="p-2 border">Region</th>
+                            <th class="p-2 border">Country</th>
+                            <th class="p-2 border">Industry</th>
+                            <th class="p-2 border">Workstream</th>
+                            <th class="p-2 border">AS</th>
+                            <th class="p-2 border">PS</th>
+                            <th class="p-2 border" id="col3Header">TR/SK</th>
+                            <th class="p-2 border" id="col4Header">AD/MK</th>
+                            <th class="p-2 border" id="col5Header">MW/CO</th>
+                            <th class="p-2 border">TL</th>
+                            <th class="p-2 border">AV</th>
+                            <th class="p-2 border">VA</th>
+                            <th class="p-2 border">NVA</th>
+                            <th class="p-2 border">PR</th>
+                            <th class="p-2 border">RO</th>
+                            <th class="p-2 border">DO</th>
+                            <th class="p-2 border">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataEntryTableBody">
+                        <!-- Rows added dynamically -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div id="pendingDataInfo" class="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/30 rounded hidden">
+                <p class="text-yellow-800 dark:text-yellow-100">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    <span id="pendingDataText">0 observations pending. Use "Compare to Benchmarks" to view, or "Save to Database" to permanently add.</span>
                 </p>
             </div>
+        </div>
         </div>
         
         <!-- AI Analysis Section -->

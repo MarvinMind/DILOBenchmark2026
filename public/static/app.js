@@ -1,6 +1,7 @@
 // Global state
 let benchmarkData = null;
 let clientData = null;
+let pendingClientData = null;  // Pending data for comparison before saving
 let bestPracticeData = null;
 let filterOptions = {
     types: [],
@@ -17,8 +18,8 @@ let currentFilters = {
     workstream: 'All'
 };
 
-// Color schemes
-const workCategoryColors = {
+// Color schemes - Supervision/Process
+const supervisionColors = {
     'AS': 'rgb(0,255,0)',      // Active Supervision
     'PS': 'rgb(0,130,0)',      // Passive Supervision
     'TR': 'rgb(0,0,255)',      // Training
@@ -28,7 +29,7 @@ const workCategoryColors = {
     'AV': 'rgb(255,0,0)'       // Available
 };
 
-const workCategoryLabels = {
+const supervisionLabels = {
     'AS': 'Active Supervision',
     'PS': 'Passive Supervision',
     'TR': 'Training',
@@ -37,6 +38,46 @@ const workCategoryLabels = {
     'TL': 'Travelling',
     'AV': 'Available'
 };
+
+// Color schemes - Sales
+const salesColors = {
+    'AS': 'rgb(0,255,0)',      // Active Sales
+    'PS': 'rgb(0,130,0)',      // Passive Sales
+    'SK': 'rgb(0,0,255)',      // Product/Service Related
+    'MK': 'rgb(255,165,0)',    // Marketing & Merchandising
+    'AD': 'rgb(255,255,0)',    // Administration
+    'CO': 'rgb(138,43,226)',   // Collections & Payments
+    'TL': 'rgb(204,51,103)',   // Traveling
+    'AV': 'rgb(255,0,0)'       // Available
+};
+
+const salesLabels = {
+    'AS': 'Active Sales',
+    'PS': 'Passive Sales',
+    'SK': 'Product/Service Related',
+    'MK': 'Marketing & Merchandising',
+    'AD': 'Administration',
+    'CO': 'Collections & Payments',
+    'TL': 'Traveling',
+    'AV': 'Available'
+};
+
+// Helper to get appropriate colors/labels based on study type
+function getWorkCategoryConfig(studyType) {
+    if (studyType === 'Sales') {
+        return {
+            columns: ['AS', 'PS', 'SK', 'MK', 'AD', 'CO', 'TL', 'AV'],
+            colors: salesColors,
+            labels: salesLabels
+        };
+    } else {
+        return {
+            columns: ['AS', 'PS', 'TR', 'AD', 'MW', 'TL', 'AV'],
+            colors: supervisionColors,
+            labels: supervisionLabels
+        };
+    }
+}
 
 const vaNvaColors = {
     'VA': 'rgb(0,255,0)',
@@ -59,6 +100,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     populateEntryForm();  // Also populate the data entry form
     console.log('Filters populated, initializing charts...');
     initializeCharts();
+    initializeDataEntry();
     console.log('Initialization complete!');
     
     // Add filter change listeners
@@ -472,7 +514,15 @@ function updateWorkView() {
     console.log('updateWorkView called');
     const view = document.getElementById('workView')?.value || 'horizontal';
     console.log('View mode:', view);
-    const workColumns = ['AS', 'PS', 'TR', 'AD', 'MW', 'TL', 'AV'];
+    
+    // Determine study type from filters
+    const studyType = currentFilters.type === 'Sales' ? 'Sales' : 'Supervision';
+    const config = getWorkCategoryConfig(studyType);
+    const workColumns = config.columns;
+    const workCategoryColors = config.colors;
+    const workCategoryLabels = config.labels;
+    
+    console.log('Study type:', studyType, 'Columns:', workColumns);
     
     const filtered = filterData(benchmarkData).filter(row => row.TYPE !== 'Process');
     console.log('Filtered benchmark data:', filtered.length, 'records');
@@ -655,14 +705,20 @@ function setupFileUpload() {
 
 // Normalize client data column names
 function normalizeClientData(data) {
-    const requiredCols = ['AS', 'PS', 'TR', 'AD', 'MW', 'TL', 'AV', 'VA', 'NVA', 'PR', 'RO', 'DO'];
+    const requiredCols = ['AS', 'PS', 'TR', 'AD', 'MW', 'TL', 'AV', 'SK', 'MK', 'CO', 'VA', 'NVA', 'PR', 'RO', 'DO'];
     const colAliases = {
-        'AS': ['active supervision', 'as'],
-        'PS': ['passive supervision', 'ps'],
+        // Supervision codes
+        'AS': ['active supervision', 'as', 'active sales'],
+        'PS': ['passive supervision', 'ps', 'passive sales'],
         'TR': ['training', 'tr'],
         'AD': ['administration', 'ad'],
         'MW': ['manual work', 'mw'],
-        'TL': ['travelling', 'tl'],
+        // Sales-specific codes
+        'SK': ['product/service related', 'sk', 'product', 'service'],
+        'MK': ['marketing & merchandising', 'mk', 'marketing', 'merchandising'],
+        'CO': ['collections & payments', 'co', 'collections', 'payments'],
+        // Common codes
+        'TL': ['travelling', 'tl', 'traveling'],
         'AV': ['available', 'av'],
         'VA': ['va'],
         'NVA': ['nva'],
@@ -713,8 +769,31 @@ function downloadTemplate() {
             'INDUSTRY 1': 'Financial Services',
             STREAM: 'Operations',
             AS: 2.5, PS: 1.5, TR: 0.8, AD: 1.2, MW: 0.9, TL: 0.6, AV: 0.3,
+            SK: 0, MK: 0, CO: 0,  // Sales codes (not used for Supervision)
             VA: 55, NVA: 45,
             PR: 65, RO: 20, DO: 15
+        },
+        {
+            TYPE: 'Sales',
+            REGION: 'North America',
+            COUNTRY: 'United States of America',
+            'INDUSTRY 1': 'FMCG',
+            STREAM: 'Sales and Marketing',
+            AS: 3.2, PS: 2.1, SK: 1.5, MK: 0.8, AD: 1.0, CO: 0.5, TL: 0.7, AV: 0.2,
+            TR: 0, MW: 0,  // Supervision codes (not used for Sales)
+            VA: 60, NVA: 40,
+            PR: 0, RO: 0, DO: 0  // Process codes (not used for Sales)
+        },
+        {
+            TYPE: 'Process',
+            REGION: 'South East Asia',
+            COUNTRY: 'Singapore',
+            'INDUSTRY 1': 'Manufacturing',
+            STREAM: 'Production',
+            AS: 0, PS: 0, TR: 0, AD: 0, MW: 0, TL: 0, AV: 0,  // Work categories not used
+            SK: 0, MK: 0, CO: 0,  // Sales codes not used
+            VA: 0, NVA: 0,  // VA/NVA not used for Process
+            PR: 70, RO: 18, DO: 12  // Process-specific codes
         }
     ];
     
@@ -725,37 +804,251 @@ function downloadTemplate() {
 }
 
 // Add client data entry from form
-function addClientEntry() {
-    const formData = {
-        TYPE: document.getElementById('entryType').value,
-        REGION: document.getElementById('entryRegion').value,
-        COUNTRY: document.getElementById('entryCountry').value,
-        'INDUSTRY 1': document.getElementById('entryIndustry').value,
-        STREAM: document.getElementById('entryStream').value,
-        AS: parseFloat(document.getElementById('entryAS').value) || 0,
-        PS: parseFloat(document.getElementById('entryPS').value) || 0,
-        TR: parseFloat(document.getElementById('entryTR').value) || 0,
-        AD: parseFloat(document.getElementById('entryAD').value) || 0,
-        MW: parseFloat(document.getElementById('entryMW').value) || 0,
-        TL: parseFloat(document.getElementById('entryTL').value) || 0,
-        AV: parseFloat(document.getElementById('entryAV').value) || 0,
-        VA: parseFloat(document.getElementById('entryVA').value) || 0,
-        NVA: parseFloat(document.getElementById('entryNVA').value) || 0,
-        PR: parseFloat(document.getElementById('entryPR').value) || 0,
-        RO: parseFloat(document.getElementById('entryRO').value) || 0,
-        DO: parseFloat(document.getElementById('entryDO').value) || 0
-    };
+// ============================================
+// SPREADSHEET-STYLE DATA ENTRY FUNCTIONS
+// ============================================
+
+// Initialize data entry table with one empty row
+function initializeDataEntry() {
+    if (!document.getElementById('dataEntryTableBody')) return;
     
-    if (!clientData) {
-        clientData = [];
+    // Clear any existing rows
+    pendingClientData = [];
+    document.getElementById('dataEntryTableBody').innerHTML = '';
+    
+    // Add one empty row to start
+    addNewRow();
+}
+
+// Add a new empty row to the data entry table
+function addNewRow() {
+    const tbody = document.getElementById('dataEntryTableBody');
+    if (!tbody) return;
+    
+    const rowIndex = tbody.children.length;
+    const row = tbody.insertRow();
+    row.id = `row_${rowIndex}`;
+    
+    // Row number
+    row.insertCell().innerHTML = `<span class="font-semibold">${rowIndex + 1}</span>`;
+    
+    // Type dropdown
+    const typeCell = row.insertCell();
+    typeCell.innerHTML = `
+        <select id="type_${rowIndex}" class="w-full p-1 border rounded" onchange="updateColumnHeaders(${rowIndex})">
+            <option value="">Select...</option>
+            <option value="Supervision">Supervision</option>
+            <option value="Sales">Sales</option>
+            <option value="Process">Process</option>
+        </select>
+    `;
+    
+    // Region dropdown
+    const regionCell = row.insertCell();
+    const regionOptions = ['<option value="">Select...</option>'];
+    if (filterOptions.regions) {
+        filterOptions.regions.forEach(r => {
+            regionOptions.push(`<option value="${r}">${r}</option>`);
+        });
+    }
+    regionCell.innerHTML = `<select id="region_${rowIndex}" class="w-full p-1 border rounded">${regionOptions.join('')}</select>`;
+    
+    // Country dropdown
+    const countryCell = row.insertCell();
+    const countryOptions = ['<option value="">Select...</option>'];
+    if (filterOptions.countries) {
+        filterOptions.countries.forEach(c => {
+            countryOptions.push(`<option value="${c}">${c}</option>`);
+        });
+    }
+    countryCell.innerHTML = `<select id="country_${rowIndex}" class="w-full p-1 border rounded">${countryOptions.join('')}</select>`;
+    
+    // Industry dropdown
+    const industryCell = row.insertCell();
+    const industryOptions = ['<option value="">Select...</option>'];
+    if (filterOptions.industries) {
+        filterOptions.industries.forEach(i => {
+            industryOptions.push(`<option value="${i}">${i}</option>`);
+        });
+    }
+    industryCell.innerHTML = `<select id="industry_${rowIndex}" class="w-full p-1 border rounded">${industryOptions.join('')}</select>`;
+    
+    // Workstream dropdown
+    const streamCell = row.insertCell();
+    const streamOptions = ['<option value="">Select...</option>'];
+    if (filterOptions.streams) {
+        filterOptions.streams.forEach(s => {
+            streamOptions.push(`<option value="${s}">${s}</option>`);
+        });
+    }
+    streamCell.innerHTML = `<select id="stream_${rowIndex}" class="w-full p-1 border rounded">${streamOptions.join('')}</select>`;
+    
+    // Work category columns (AS, PS, TR/SK, AD/MK, MW/CO, TL, AV)
+    const workCols = ['AS', 'PS', 'col3', 'col4', 'col5', 'TL', 'AV'];
+    workCols.forEach(col => {
+        const cell = row.insertCell();
+        cell.innerHTML = `<input type="number" id="${col}_${rowIndex}" class="w-full p-1 border rounded" min="0" step="0.01" value="0">`;
+    });
+    
+    // VA, NVA, PR, RO, DO
+    const otherCols = ['VA', 'NVA', 'PR', 'RO', 'DO'];
+    otherCols.forEach(col => {
+        const cell = row.insertCell();
+        cell.innerHTML = `<input type="number" id="${col}_${rowIndex}" class="w-full p-1 border rounded" min="0" step="0.01" value="0">`;
+    });
+    
+    // Actions column
+    const actionsCell = row.insertCell();
+    actionsCell.innerHTML = `
+        <button onclick="deleteRow(${rowIndex})" class="text-red-600 hover:text-red-800">
+            <i class="fas fa-trash"></i>
+        </button>
+    `;
+}
+
+// Update column headers based on study type for a specific row
+function updateColumnHeaders(rowIndex) {
+    // This just tracks if we need to show different labels
+    // The actual labels are already in the HTML as "TR/SK", "AD/MK", "MW/CO"
+    // Users know to enter the right values based on study type
+}
+
+// Delete a row from the table
+function deleteRow(rowIndex) {
+    const row = document.getElementById(`row_${rowIndex}`);
+    if (row) {
+        row.remove();
+        updateRowNumbers();
+    }
+}
+
+// Update row numbers after deletion
+function updateRowNumbers() {
+    const tbody = document.getElementById('dataEntryTableBody');
+    if (!tbody) return;
+    
+    Array.from(tbody.children).forEach((row, idx) => {
+        row.children[0].innerHTML = `<span class="font-semibold">${idx + 1}</span>`;
+    });
+}
+
+// Clear all rows and reset
+function clearAllRows() {
+    if (confirm('Are you sure you want to clear all entered data?')) {
+        pendingClientData = null;
+        initializeDataEntry();
+        updatePendingInfo();
+    }
+}
+
+// Collect all data from the table
+function collectTableData() {
+    const tbody = document.getElementById('dataEntryTableBody');
+    if (!tbody) return [];
+    
+    const data = [];
+    const rows = tbody.children;
+    
+    for (let i = 0; i < rows.length; i++) {
+        const studyType = document.getElementById(`type_${i}`)?.value;
+        const region = document.getElementById(`region_${i}`)?.value;
+        const country = document.getElementById(`country_${i}`)?.value;
+        const industry = document.getElementById(`industry_${i}`)?.value;
+        const stream = document.getElementById(`stream_${i}`)?.value;
+        
+        // Skip rows without basic info
+        if (!studyType || !region || !country) continue;
+        
+        // Determine which work category columns to use based on study type
+        let workData = {};
+        if (studyType === 'Sales') {
+            workData = {
+                AS: parseFloat(document.getElementById(`AS_${i}`)?.value) || 0,
+                PS: parseFloat(document.getElementById(`PS_${i}`)?.value) || 0,
+                SK: parseFloat(document.getElementById(`col3_${i}`)?.value) || 0,  // Product/Service
+                MK: parseFloat(document.getElementById(`col4_${i}`)?.value) || 0,  // Marketing
+                AD: 0,  // Not used in Sales work categories (but used in generic)
+                CO: parseFloat(document.getElementById(`col5_${i}`)?.value) || 0,  // Collections
+                TL: parseFloat(document.getElementById(`TL_${i}`)?.value) || 0,
+                AV: parseFloat(document.getElementById(`AV_${i}`)?.value) || 0,
+                // Still need to set these to 0 for data structure
+                TR: 0,
+                MW: 0
+            };
+        } else {
+            // Supervision or Process
+            workData = {
+                AS: parseFloat(document.getElementById(`AS_${i}`)?.value) || 0,
+                PS: parseFloat(document.getElementById(`PS_${i}`)?.value) || 0,
+                TR: parseFloat(document.getElementById(`col3_${i}`)?.value) || 0,
+                AD: parseFloat(document.getElementById(`col4_${i}`)?.value) || 0,
+                MW: parseFloat(document.getElementById(`col5_${i}`)?.value) || 0,
+                TL: parseFloat(document.getElementById(`TL_${i}`)?.value) || 0,
+                AV: parseFloat(document.getElementById(`AV_${i}`)?.value) || 0,
+                // Set Sales columns to 0
+                SK: 0,
+                MK: 0,
+                CO: 0
+            };
+        }
+        
+        const rowData = {
+            TYPE: studyType,
+            REGION: region,
+            COUNTRY: country,
+            'INDUSTRY 1': industry || '',
+            STREAM: stream || '',
+            ...workData,
+            VA: parseFloat(document.getElementById(`VA_${i}`)?.value) || 0,
+            NVA: parseFloat(document.getElementById(`NVA_${i}`)?.value) || 0,
+            PR: parseFloat(document.getElementById(`PR_${i}`)?.value) || 0,
+            RO: parseFloat(document.getElementById(`RO_${i}`)?.value) || 0,
+            DO: parseFloat(document.getElementById(`DO_${i}`)?.value) || 0
+        };
+        
+        data.push(rowData);
     }
     
-    clientData.push(formData);
+    return data;
+}
+
+// Compare client data to benchmarks (without saving)
+function compareClientData() {
+    const data = collectTableData();
     
-    alert(`Entry added successfully! Total client records: ${clientData.length}`);
-    document.getElementById('clientEntryForm').reset();
+    if (data.length === 0) {
+        alert('Please enter at least one complete observation (Type, Region, and Country are required).');
+        return;
+    }
     
+    // Store in pending data
+    pendingClientData = data;
+    
+    // Set as active client data for charts
+    clientData = pendingClientData;
+    
+    // Update charts
     initializeCharts();
+    
+    // Update info banner
+    updatePendingInfo();
+    
+    alert(`${data.length} observation(s) loaded for comparison. Review the charts, then click "Save to Database" to permanently add this data.`);
+}
+
+// Update the pending data info banner
+function updatePendingInfo() {
+    const infoDiv = document.getElementById('pendingDataInfo');
+    const infoText = document.getElementById('pendingDataText');
+    
+    if (!infoDiv || !infoText) return;
+    
+    if (pendingClientData && pendingClientData.length > 0) {
+        infoDiv.classList.remove('hidden');
+        infoText.textContent = `${pendingClientData.length} observation(s) pending. Data is displayed in charts for comparison. Click "Save to Database" to permanently add.`;
+    } else {
+        infoDiv.classList.add('hidden');
+    }
 }
 
 // Clear all client data
@@ -769,12 +1062,38 @@ function clearClientData() {
 
 // Add to benchmarks (placeholder - requires D1 database)
 function addToBenchmarks() {
-    if (!clientData) {
-        alert('Please upload or enter client data first.');
+    if (!pendingClientData || pendingClientData.length === 0) {
+        alert('Please enter data and click "Compare to Benchmarks" first.');
         return;
     }
     
-    alert(`This feature will add ${clientData.length} client records to the benchmark database. This requires Cloudflare D1 setup. See README for implementation details.`);
+    if (!confirm(`Are you sure you want to save ${pendingClientData.length} observation(s) to the benchmark database? This action cannot be undone.`)) {
+        return;
+    }
+    
+    // TODO: Implement actual D1 database save
+    // For now, just add to the in-memory benchmark data
+    if (!benchmarkData) {
+        benchmarkData = [];
+    }
+    
+    // Add pending data to benchmarks
+    benchmarkData.push(...pendingClientData);
+    
+    // Clear pending data
+    pendingClientData = null;
+    clientData = null;
+    
+    // Clear the table
+    initializeDataEntry();
+    
+    // Update charts
+    initializeCharts();
+    
+    // Update info banner
+    updatePendingInfo();
+    
+    alert(`Successfully saved to benchmark database! Note: This is currently in-memory only. For permanent storage, Cloudflare D1 database setup is required. See README for implementation details.`);
 }
 
 // Generate AI analysis (placeholder)
