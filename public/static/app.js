@@ -408,7 +408,7 @@ function createStackedBarChart(canvasId, data, colors, labels) {
                     },
                     font: {
                         weight: 'bold',
-                        size: 13
+                        size: 16
                     },
                     formatter: function(value, context) {
                         return value.toFixed(1) + '%';
