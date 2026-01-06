@@ -79,6 +79,37 @@ function getWorkCategoryConfig(studyType) {
     }
 }
 
+// Helper to generate filter description for chart titles
+function getFilterDescription() {
+    const parts = [];
+    
+    if (currentFilters.type && currentFilters.type !== 'All') {
+        parts.push(currentFilters.type);
+    }
+    
+    if (currentFilters.region && currentFilters.region !== 'All') {
+        parts.push(currentFilters.region);
+    }
+    
+    if (currentFilters.country && currentFilters.country !== 'All') {
+        parts.push(currentFilters.country);
+    }
+    
+    if (currentFilters.industry && currentFilters.industry !== 'All') {
+        parts.push(currentFilters.industry);
+    }
+    
+    if (currentFilters.workstream && currentFilters.workstream !== 'All') {
+        parts.push(currentFilters.workstream);
+    }
+    
+    if (parts.length === 0) {
+        return 'All Industries and Workstreams (Averaged)';
+    }
+    
+    return parts.join(', ');
+}
+
 const vaNvaColors = {
     'VA': 'rgb(0,255,0)',
     'NVA': 'rgb(255,0,0)'
@@ -353,6 +384,18 @@ function createStackedBarChart(canvasId, data, colors, labels) {
                             return context.dataset.label + ': ' + context.parsed.x.toFixed(1) + '%';
                         }
                     }
+                },
+                datalabels: {
+                    display: true,
+                    color: '#000',
+                    font: {
+                        weight: 'bold',
+                        size: 14
+                    },
+                    formatter: function(value, context) {
+                        // Only show label if percentage is > 3% (to avoid clutter)
+                        return value > 3 ? value.toFixed(1) + '%' : '';
+                    }
                 }
             },
             scales: {
@@ -392,6 +435,9 @@ function createPieChart(canvasId, data, colors, labels) {
     const chartData = Object.values(data);
     const chartColors = Object.keys(data).map(key => colors[key]);
     
+    // Calculate total for percentages
+    const total = chartData.reduce((a, b) => a + b, 0);
+    
     canvas.chart = new Chart(ctx, {
         type: 'pie',
         data: {
@@ -413,10 +459,22 @@ function createPieChart(canvasId, data, colors, labels) {
                 tooltip: {
                     callbacks: {
                         label: function(context) {
-                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
                             const percentage = ((context.parsed / total) * 100).toFixed(1);
                             return context.label + ': ' + context.parsed.toFixed(2) + ' (' + percentage + '%)';
                         }
+                    }
+                },
+                datalabels: {
+                    display: true,
+                    color: '#fff',
+                    font: {
+                        weight: 'bold',
+                        size: 14
+                    },
+                    formatter: function(value, context) {
+                        const percentage = ((value / total) * 100).toFixed(1);
+                        // Only show label if percentage is > 3%
+                        return percentage > 3 ? percentage + '%' : '';
                     }
                 }
             }
@@ -532,14 +590,15 @@ function updateWorkView() {
     console.log('Benchmark percentages:', benchPerc);
     
     if (view === 'horizontal') {
+        const filterDesc = getFilterDescription();
         const workChartsDiv = document.getElementById('workCharts');
         if (workChartsDiv) {
             workChartsDiv.innerHTML = `
                 <h3 class="text-xl font-semibold mb-6">Work Category Distribution</h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Amalgamated Analysis Observations over 13 years for All Industries and Workstreams (Averaged)</p>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Amalgamated Analysis Observations over 13 years for ${filterDesc}</p>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Benchmark</h4>
+                    <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="workBenchmarkChart"></canvas>
                     </div>
@@ -553,7 +612,7 @@ function updateWorkView() {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Best Practice for All Industries & Workstreams (Averaged)</h4>
+                    <h4 class="chart-title">Best Practice for ${filterDesc}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="workBestPracticeChart"></canvas>
                     </div>
@@ -576,13 +635,14 @@ function updateWorkView() {
             createStackedBarChart('workBestPracticeChart', bpPerc, workCategoryColors, workCategoryLabels);
         }
     } else if (view === 'pie') {
+        const filterDesc = getFilterDescription();
         const workChartsDiv = document.getElementById('workCharts');
         if (workChartsDiv) {
             workChartsDiv.innerHTML = `
                 <h3 class="text-xl font-semibold mb-6">Work Category Distribution</h3>
                 <div class="chart-grid">
                     <div class="chart-card">
-                        <h4 class="chart-title">Benchmark</h4>
+                        <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
                         <div class="pie-chart-container">
                             <canvas id="workBenchmarkChart"></canvas>
                         </div>
@@ -594,7 +654,7 @@ function updateWorkView() {
                         </div>
                     </div>
                     <div class="chart-card">
-                        <h4 class="chart-title">Best Practice</h4>
+                        <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
                         <div class="pie-chart-container">
                             <canvas id="workBestPracticeChart"></canvas>
                         </div>
@@ -639,13 +699,14 @@ function updateVaNvaView() {
     const benchPerc = calculatePercentages(benchAvg, vaNvaColumns);
     
     if (view === 'horizontal') {
+        const filterDesc = getFilterDescription();
         const vaNvaChartsDiv = document.getElementById('vaNvaCharts');
         if (vaNvaChartsDiv) {
             vaNvaChartsDiv.innerHTML = `
                 <h3 class="text-xl font-semibold mb-6">VA vs NVA Distribution</h3>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Benchmark</h4>
+                    <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="vaNvaBenchmarkChart"></canvas>
                     </div>
@@ -659,7 +720,7 @@ function updateVaNvaView() {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Best Practice</h4>
+                    <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="vaNvaBestPracticeChart"></canvas>
                     </div>
@@ -682,13 +743,14 @@ function updateVaNvaView() {
             createStackedBarChart('vaNvaBestPracticeChart', bpPerc, vaNvaColors, {});
         }
     } else if (view === 'pie') {
+        const filterDesc = getFilterDescription();
         const vaNvaChartsDiv = document.getElementById('vaNvaCharts');
         if (vaNvaChartsDiv) {
             vaNvaChartsDiv.innerHTML = `
                 <h3 class="text-xl font-semibold mb-6">VA vs NVA Distribution</h3>
                 <div class="chart-grid">
                     <div class="chart-card">
-                        <h4 class="chart-title">Benchmark</h4>
+                        <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
                         <div class="pie-chart-container">
                             <canvas id="vaNvaBenchmarkChart"></canvas>
                         </div>
@@ -700,7 +762,7 @@ function updateVaNvaView() {
                         </div>
                     </div>
                     <div class="chart-card">
-                        <h4 class="chart-title">Best Practice</h4>
+                        <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
                         <div class="pie-chart-container">
                             <canvas id="vaNvaBestPracticeChart"></canvas>
                         </div>
@@ -744,13 +806,14 @@ function updateProcessView() {
     const benchPerc = calculatePercentages(benchAvg, processColumns);
     
     if (view === 'horizontal') {
+        const filterDesc = getFilterDescription();
         const processChartsDiv = document.getElementById('processCharts');
         if (processChartsDiv) {
             processChartsDiv.innerHTML = `
                 <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Benchmark</h4>
+                    <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processBenchmarkChart"></canvas>
                     </div>
@@ -764,7 +827,7 @@ function updateProcessView() {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Best Practice</h4>
+                    <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processBestPracticeChart"></canvas>
                     </div>
@@ -787,13 +850,14 @@ function updateProcessView() {
             createStackedBarChart('processBestPracticeChart', bpPerc, processColors, {});
         }
     } else if (view === 'pie') {
+        const filterDesc = getFilterDescription();
         const processChartsDiv = document.getElementById('processCharts');
         if (processChartsDiv) {
             processChartsDiv.innerHTML = `
                 <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
                 <div class="chart-grid">
                     <div class="chart-card">
-                        <h4 class="chart-title">Benchmark</h4>
+                        <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
                         <div class="pie-chart-container">
                             <canvas id="processBenchmarkChart"></canvas>
                         </div>
@@ -805,7 +869,7 @@ function updateProcessView() {
                         </div>
                     </div>
                     <div class="chart-card">
-                        <h4 class="chart-title">Best Practice</h4>
+                        <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
                         <div class="pie-chart-container">
                             <canvas id="processBestPracticeChart"></canvas>
                         </div>

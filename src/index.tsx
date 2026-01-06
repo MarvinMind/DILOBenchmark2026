@@ -18,6 +18,7 @@ app.get('/', (c) => {
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist@2.26.0/plotly.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
@@ -43,7 +44,7 @@ app.get('/', (c) => {
             body { background: #0f172a; color: #e2e8f0; }
             input, select, textarea { background: #334155; color: #e2e8f0; border-color: #475569; }
         }
-        .stacked-bar-container { height: 80px; margin-bottom: 30px; position: relative; }
+        .stacked-bar-container { height: 60px; margin-bottom: 30px; position: relative; }
         .stacked-bar-container canvas { width: 100% !important; height: 100% !important; }
         .pie-chart-container { height: 350px; margin-bottom: 30px; position: relative; display: flex; justify-content: center; align-items: center; }
         .pie-chart-container canvas { max-width: 350px; max-height: 350px; width: 100% !important; height: 100% !important; }
