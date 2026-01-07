@@ -1478,15 +1478,16 @@ async function processAIImport() {
                     totals.NVA = parseFloat(chartsData[7][16]) || 0;
                 }
                 
-                // Extract study-specific data from rows 13+ (index 12+)
-                // The value column is always 2 columns to the right of the label column
+                // Extract study-specific data from rows 14+ (index 13+)
+                // The code is at studyColumnOffset, value is 2 columns to the right
+                const codeCol = studyColumnOffset;
                 const valueCol = studyColumnOffset + 2;
                 
                 for (let rowIdx = 13; rowIdx < Math.min(25, chartsData.length); rowIdx++) {
                     const row = chartsData[rowIdx];
-                    if (!row || row.length <= studyColumnOffset + 1) continue;
+                    if (!row || row.length <= valueCol) continue;
                     
-                    const code = String(row[studyColumnOffset + 1] || '').trim().toUpperCase();
+                    const code = String(row[codeCol] || '').trim().toUpperCase();
                     const value = parseFloat(row[valueCol]) || 0;
                     
                     // Map codes to totals
