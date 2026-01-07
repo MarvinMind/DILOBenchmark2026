@@ -1366,3 +1366,477 @@ function generateAIAnalysis() {
     
     analysisDiv.innerHTML = '<p class="text-gray-600">AI analysis requires OpenAI API integration. To enable:</p><ul class="list-disc pl-6 mt-2 text-gray-600"><li>Add OpenAI API key as Cloudflare secret</li><li>Implement backend endpoint for analysis</li><li>Generate insights based on current filters and data</li></ul>';
 }
+
+// ============================================
+// AI IMPORT FUNCTIONALITY
+// ============================================
+
+// Global variable to store imported DILOs (editable)
+let importedDilos = [];
+
+// Process AI Import - reads from CHARTS sheet
+async function processAIImport() {
+    const fileInput = document.getElementById('aiImportFile');
+    const files = fileInput.files;
+    
+    if (!files || files.length === 0) {
+        alert('Please select at least one Excel file to import');
+        return;
+    }
+    
+    const progressDiv = document.getElementById('importProgress');
+    const resultsSection = document.getElementById('importResultsSection');
+    const progressText = document.getElementById('progressText');
+    const processBtn = document.getElementById('processImportBtn');
+    
+    // Show progress
+    progressDiv.classList.remove('hidden');
+    resultsSection.classList.add('hidden');
+    processBtn.disabled = true;
+    importedDilos = [];
+    
+    // Process each file
+    for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        progressText.textContent = `Analyzing ${i + 1} of ${files.length} files: ${file.name}`;
+        
+        try {
+            // Read the Excel file
+            const arrayBuffer = await file.arrayBuffer();
+            const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+            
+            // Check for required sheets
+            if (!workbook.Sheets['DILO']) {
+                throw new Error('DILO sheet not found in Excel file');
+            }
+            if (!workbook.Sheets['CHARTS']) {
+                throw new Error('CHARTS sheet not found in Excel file. Please use a standard DILO template.');
+            }
+            
+            const diloSheet = workbook.Sheets['DILO'];
+            const chartsSheet = workbook.Sheets['CHARTS'];
+            
+            // Parse DILO sheet for metadata and sample observations
+            const diloData = XLSX.utils.sheet_to_json(diloSheet, { header: 1 });
+            
+            // Extract metadata from DILO sheet
+            const studyType = diloSheet['I2'] ? diloSheet['I2'].v : 'Supervision';
+            const dateValue = diloSheet['H3'] ? diloSheet['H3'].v : new Date().toISOString().split('T')[0];
+            
+            // Extract sample observations for AI context
+            const sampleObservations = [];
+            for (let row = 10; row < Math.min(15, diloData.length); row++) {
+                if (diloData[row] && diloData[row].length > 0) {
+                    sampleObservations.push({
+                        time: diloData[row][0] || '',
+                        activity: diloData[row][2] || '',
+                        code: diloData[row][3] || ''
+                    });
+                }
+            }
+            
+            // Extract totals from CHARTS sheet
+            const totals = {
+                VA: 0, NVA: 0, BVA: 0, AS: 0, PS: 0, TR: 0, AD: 0, MW: 0, TL: 0, AV: 0,
+                BR: 0, PR: 0, RO: 0, DO: 0, WORK: 0, STUDY: 0, SK: 0, MK: 0, CO: 0
+            };
+            
+            // Parse CHARTS sheet as JSON array
+            const chartsData = XLSX.utils.sheet_to_json(chartsSheet, { header: 1 });
+            
+            // Find the correct column block based on study type
+            // The CHARTS sheet has multiple sections side-by-side:
+            // - VALUE ADDED at columns O-R (indices 14-17) - Row 6-8
+            // - SUPERVISION at columns O-R (indices 14-17) - Row 14+
+            // - SALES at columns AA-AD (indices 26-29) - Row 14+
+            
+            let studyColumnOffset = -1;
+            let foundStudyType = false;
+            
+            // Scan row 10 to find which column block contains our study type
+            if (chartsData.length > 9) {
+                const headerRow = chartsData[9]; // Row 10 (0-indexed)
+                for (let col = 0; col < headerRow.length; col++) {
+                    const cellValue = String(headerRow[col] || '').trim().toUpperCase();
+                    if (cellValue === studyType.toUpperCase()) {
+                        studyColumnOffset = col;
+                        foundStudyType = true;
+                        break;
+                    }
+                }
+            }
+            
+            // If we found the study type column, extract data from that block
+            if (foundStudyType && studyColumnOffset >= 0) {
+                // Extract VALUE ADDED data (always at columns O-R, indices 14-17, rows 6-8)
+                if (chartsData.length > 7) {
+                    // Row 6 (index 5): VA
+                    totals.VA = parseFloat(chartsData[5][16]) || 0;
+                    // Row 7 (index 6): BVA
+                    totals.BVA = parseFloat(chartsData[6][16]) || 0;
+                    // Row 8 (index 7): NVA
+                    totals.NVA = parseFloat(chartsData[7][16]) || 0;
+                }
+                
+                // Extract study-specific data from rows 13+ (index 12+)
+                // The value column is always 2 columns to the right of the label column
+                const valueCol = studyColumnOffset + 2;
+                
+                for (let rowIdx = 13; rowIdx < Math.min(25, chartsData.length); rowIdx++) {
+                    const row = chartsData[rowIdx];
+                    if (!row || row.length <= studyColumnOffset + 1) continue;
+                    
+                    const code = String(row[studyColumnOffset + 1] || '').trim().toUpperCase();
+                    const value = parseFloat(row[valueCol]) || 0;
+                    
+                    // Map codes to totals
+                    if (code === 'AS') totals.AS = value;
+                    else if (code === 'PS') totals.PS = value;
+                    else if (code === 'TR') totals.TR = value;
+                    else if (code === 'AD') totals.AD = value;
+                    else if (code === 'MW') totals.MW = value;
+                    else if (code === 'TL') totals.TL = value;
+                    else if (code === 'AV') totals.AV = value;
+                    else if (code === 'BR') totals.BR = value;
+                    else if (code === 'PR') totals.PR = value;
+                    else if (code === 'SU' || code === 'RO') totals.RO = value;
+                    else if (code === 'DO') totals.DO = value;
+                    // Sales codes
+                    else if (code === 'SK') totals.SK = value;
+                    else if (code === 'MK') totals.MK = value;
+                    else if (code === 'CO') totals.CO = value;
+                }
+                
+                // Calculate WORK and STUDY
+                if (studyType === 'Sales') {
+                    totals.WORK = totals.AS + totals.PS + totals.SK + totals.MK + totals.AD + totals.CO + totals.TL;
+                } else {
+                    totals.WORK = totals.AS + totals.PS + totals.TR + totals.AD + totals.MW + totals.TL;
+                }
+                totals.STUDY = totals.WORK + totals.AV + totals.BR;
+            }
+            
+            // Send to backend for AI analysis
+            const response = await fetch('/api/import/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    filename: file.name,
+                    extractedData: {
+                        studyType: studyType,
+                        date: dateValue,
+                        totalObservations: diloData.length - 10,
+                        sampleObservations: sampleObservations
+                    }
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error('Failed to analyze file with AI');
+            }
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                const aiSuggestions = result.data.aiSuggestions;
+                
+                // Create a DILO entry with AI suggestions
+                const diloEntry = {
+                    TYPE: studyType,
+                    FILE: file.name,
+                    REGION: aiSuggestions.region,
+                    COUNTRY: aiSuggestions.country,
+                    DATE: dateValue,
+                    STREAM: aiSuggestions.workstream,
+                    'INDUSTRY 1': aiSuggestions.industry,
+                    'INDUSTRY 2': '',
+                    PATH: '',
+                    VA: totals.VA.toFixed(2),
+                    NVA: totals.NVA.toFixed(2),
+                    AS: totals.AS.toFixed(2),
+                    PS: totals.PS.toFixed(2),
+                    TR: totals.TR.toFixed(2),
+                    AD: totals.AD.toFixed(2),
+                    MW: totals.MW.toFixed(2),
+                    TL: totals.TL.toFixed(2),
+                    AV: totals.AV.toFixed(2),
+                    BR: totals.BR.toFixed(2),
+                    PR: totals.PR.toFixed(2),
+                    RO: totals.RO.toFixed(2),
+                    DO: totals.DO.toFixed(2),
+                    WORK: totals.WORK.toFixed(2),
+                    STUDY: totals.STUDY.toFixed(2),
+                    aiConfidence: aiSuggestions.confidence,
+                    aiRationale: aiSuggestions.rationale,
+                    // Mark which fields are AI-suggested
+                    aiSuggestedFields: ['REGION', 'COUNTRY', 'STREAM', 'INDUSTRY 1']
+                };
+                
+                importedDilos.push(diloEntry);
+            }
+            
+        } catch (error) {
+            console.error('Error processing file:', error);
+            alert(`Error processing ${file.name}: ${error.message}`);
+        }
+    }
+    
+    // Hide progress
+    progressDiv.classList.add('hidden');
+    processBtn.disabled = false;
+    
+    // Display results
+    displayImportedDilos();
+}
+
+// Display imported DILOs in table format
+function displayImportedDilos() {
+    const resultsSection = document.getElementById('importResultsSection');
+    const tbody = document.getElementById('importResultsTableBody');
+    const pendingText = document.getElementById('importPendingText');
+    
+    if (importedDilos.length === 0) {
+        resultsSection.classList.add('hidden');
+        return;
+    }
+    
+    resultsSection.classList.remove('hidden');
+    tbody.innerHTML = '';
+    
+    importedDilos.forEach((dilo, index) => {
+        const row = document.createElement('tr');
+        row.id = `importRow${index}`;
+        
+        // Confidence badge color
+        const confidenceColor = {
+            'High': 'bg-green-100 text-green-800',
+            'Medium': 'bg-yellow-100 text-yellow-800',
+            'Low': 'bg-orange-100 text-orange-800'
+        }[dilo.aiConfidence] || 'bg-gray-100 text-gray-800';
+        
+        row.innerHTML = `
+            <td class="p-2 border text-center">${index + 1}</td>
+            <td class="p-2 border">
+                <select class="w-full p-1 border rounded text-xs" onchange="updateImportedDilo(${index}, 'TYPE', this.value)">
+                    <option value="Supervision" ${dilo.TYPE === 'Supervision' ? 'selected' : ''}>Supervision</option>
+                    <option value="Sales" ${dilo.TYPE === 'Sales' ? 'selected' : ''}>Sales</option>
+                    <option value="Process" ${dilo.TYPE === 'Process' ? 'selected' : ''}>Process</option>
+                </select>
+            </td>
+            <td class="p-2 border"><input type="text" class="w-full p-1 border rounded text-xs" value="${dilo.FILE}" readonly style="min-width: 150px;" /></td>
+            <td class="p-2 border ${dilo.aiSuggestedFields.includes('REGION') ? 'bg-yellow-50' : ''}">
+                <select class="w-full p-1 border rounded text-xs" onchange="updateImportedDilo(${index}, 'REGION', this.value)" style="min-width: 120px;">
+                    ${getRegionOptions(dilo.REGION)}
+                </select>
+            </td>
+            <td class="p-2 border ${dilo.aiSuggestedFields.includes('COUNTRY') ? 'bg-yellow-50' : ''}">
+                <select class="w-full p-1 border rounded text-xs" onchange="updateImportedDilo(${index}, 'COUNTRY', this.value)" style="min-width: 120px;">
+                    ${getCountryOptions(dilo.COUNTRY)}
+                </select>
+            </td>
+            <td class="p-2 border"><input type="date" class="w-full p-1 border rounded text-xs" value="${dilo.DATE}" onchange="updateImportedDilo(${index}, 'DATE', this.value)" style="min-width: 110px;" /></td>
+            <td class="p-2 border ${dilo.aiSuggestedFields.includes('STREAM') ? 'bg-yellow-50' : ''}">
+                <select class="w-full p-1 border rounded text-xs" onchange="updateImportedDilo(${index}, 'STREAM', this.value)" style="min-width: 120px;">
+                    ${getStreamOptions(dilo.STREAM)}
+                </select>
+            </td>
+            <td class="p-2 border ${dilo.aiSuggestedFields.includes('INDUSTRY 1') ? 'bg-yellow-50' : ''}">
+                <select class="w-full p-1 border rounded text-xs" onchange="updateImportedDilo(${index}, 'INDUSTRY 1', this.value)" style="min-width: 120px;">
+                    ${getIndustryOptions(dilo['INDUSTRY 1'])}
+                </select>
+            </td>
+            <td class="p-2 border"><input type="text" class="w-full p-1 border rounded text-xs" value="${dilo['INDUSTRY 2']}" onchange="updateImportedDilo(${index}, 'INDUSTRY 2', this.value)" style="min-width: 100px;" /></td>
+            <td class="p-2 border"><input type="text" class="w-full p-1 border rounded text-xs" value="${dilo.PATH}" onchange="updateImportedDilo(${index}, 'PATH', this.value)" style="min-width: 150px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.VA}" onchange="updateImportedDilo(${index}, 'VA', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.NVA}" onchange="updateImportedDilo(${index}, 'NVA', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.AS}" onchange="updateImportedDilo(${index}, 'AS', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.PS}" onchange="updateImportedDilo(${index}, 'PS', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.TR}" onchange="updateImportedDilo(${index}, 'TR', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.AD}" onchange="updateImportedDilo(${index}, 'AD', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.MW}" onchange="updateImportedDilo(${index}, 'MW', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.TL}" onchange="updateImportedDilo(${index}, 'TL', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.AV}" onchange="updateImportedDilo(${index}, 'AV', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.BR}" onchange="updateImportedDilo(${index}, 'BR', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.PR}" onchange="updateImportedDilo(${index}, 'PR', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.RO}" onchange="updateImportedDilo(${index}, 'RO', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.DO}" onchange="updateImportedDilo(${index}, 'DO', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.WORK}" onchange="updateImportedDilo(${index}, 'WORK', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.STUDY}" onchange="updateImportedDilo(${index}, 'STUDY', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border text-center" style="min-width: 100px;">
+                <span class="inline-block px-2 py-1 text-xs rounded ${confidenceColor}" title="${dilo.aiRationale || ''}">${dilo.aiConfidence}</span>
+            </td>
+            <td class="p-2 border text-center">
+                <button onclick="deleteImportedDilo(${index})" class="text-red-600 hover:text-red-800">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+    
+    pendingText.textContent = `${importedDilos.length} DILO(s) imported. Review AI suggestions (highlighted in yellow) and edit as needed before appending to database.`;
+}
+
+// Helper functions to generate dropdown options
+function getRegionOptions(selected) {
+    const regions = filterOptions.regions || [];
+    let html = '<option value="">Select...</option>';
+    regions.forEach(region => {
+        html += `<option value="${region}" ${region === selected ? 'selected' : ''}>${region}</option>`;
+    });
+    return html;
+}
+
+function getCountryOptions(selected) {
+    const countries = filterOptions.countries || [];
+    let html = '<option value="">Select...</option>';
+    countries.forEach(country => {
+        html += `<option value="${country}" ${country === selected ? 'selected' : ''}>${country}</option>`;
+    });
+    return html;
+}
+
+function getStreamOptions(selected) {
+    const streams = filterOptions.streams || [];
+    let html = '<option value="">Select...</option>';
+    streams.forEach(stream => {
+        html += `<option value="${stream}" ${stream === selected ? 'selected' : ''}>${stream}</option>`;
+    });
+    return html;
+}
+
+function getIndustryOptions(selected) {
+    const industries = filterOptions.industries || [];
+    let html = '<option value="">Select...</option>';
+    industries.forEach(industry => {
+        html += `<option value="${industry}" ${industry === selected ? 'selected' : ''}>${industry}</option>`;
+    });
+    return html;
+}
+
+// Update imported DILO field
+function updateImportedDilo(index, field, value) {
+    if (importedDilos[index]) {
+        importedDilos[index][field] = value;
+    }
+}
+
+// Delete imported DILO
+function deleteImportedDilo(index) {
+    if (confirm('Are you sure you want to remove this DILO from the import?')) {
+        importedDilos.splice(index, 1);
+        displayImportedDilos();
+    }
+}
+
+// Compare imported data to benchmarks
+function compareImportedData() {
+    if (importedDilos.length === 0) {
+        alert('No data to compare. Please import files first.');
+        return;
+    }
+    
+    // Set imported DILOs as client data for comparison
+    clientData = importedDilos.map(dilo => ({
+        TYPE: dilo.TYPE,
+        REGION: dilo.REGION,
+        COUNTRY: dilo.COUNTRY,
+        INDUSTRY: dilo['INDUSTRY 1'],
+        STREAM: dilo.STREAM,
+        AS: parseFloat(dilo.AS) || 0,
+        PS: parseFloat(dilo.PS) || 0,
+        TR: parseFloat(dilo.TR) || 0,
+        AD: parseFloat(dilo.AD) || 0,
+        MW: parseFloat(dilo.MW) || 0,
+        TL: parseFloat(dilo.TL) || 0,
+        AV: parseFloat(dilo.AV) || 0,
+        VA: parseFloat(dilo.VA) || 0,
+        NVA: parseFloat(dilo.NVA) || 0,
+        PR: parseFloat(dilo.PR) || 0,
+        RO: parseFloat(dilo.RO) || 0,
+        DO: parseFloat(dilo.DO) || 0
+    }));
+    
+    // Refresh all charts to show comparison
+    updateWorkView();
+    updateVaNvaView();
+    updateProcessView();
+    
+    // Switch to Work Category tab
+    showTab('work');
+    
+    alert(`${importedDilos.length} DILO(s) loaded for comparison. Charts now show imported data vs benchmarks.`);
+}
+
+// Append imported data to database (benchmarks)
+function appendImportedToBenchmarks() {
+    if (importedDilos.length === 0) {
+        alert('No data to append. Please import files first.');
+        return;
+    }
+    
+    if (!confirm(`Are you sure you want to append ${importedDilos.length} DILO(s) to the benchmark database? This will update future benchmark calculations.`)) {
+        return;
+    }
+    
+    // Convert imported DILOs to benchmark format
+    const newBenchmarks = importedDilos.map(dilo => ({
+        TYPE: dilo.TYPE,
+        FILE: dilo.FILE,
+        REGION: dilo.REGION,
+        COUNTRY: dilo.COUNTRY,
+        DATE: dilo.DATE,
+        STREAM: dilo.STREAM,
+        'INDUSTRY 1': dilo['INDUSTRY 1'],
+        'INDUSTRY 2': dilo['INDUSTRY 2'] || '',
+        PATH: dilo.PATH || '',
+        VA: parseFloat(dilo.VA) || 0,
+        NVA: parseFloat(dilo.NVA) || 0,
+        AS: parseFloat(dilo.AS) || 0,
+        PS: parseFloat(dilo.PS) || 0,
+        TR: parseFloat(dilo.TR) || 0,
+        AD: parseFloat(dilo.AD) || 0,
+        MW: parseFloat(dilo.MW) || 0,
+        TL: parseFloat(dilo.TL) || 0,
+        AV: parseFloat(dilo.AV) || 0,
+        BR: parseFloat(dilo.BR) || 0,
+        PR: parseFloat(dilo.PR) || 0,
+        RO: parseFloat(dilo.RO) || 0,
+        DO: parseFloat(dilo.DO) || 0,
+        WORK: parseFloat(dilo.WORK) || 0,
+        STUDY: parseFloat(dilo.STUDY) || 0
+    }));
+    
+    // Append to benchmark data
+    benchmarkData = benchmarkData.concat(newBenchmarks);
+    
+    // Update filter options
+    populateFilters();
+    
+    // Clear imported data
+    importedDilos = [];
+    document.getElementById('importResultsSection').classList.add('hidden');
+    document.getElementById('aiImportFile').value = '';
+    
+    // Refresh charts
+    updateWorkView();
+    updateVaNvaView();
+    updateProcessView();
+    
+    alert(`Successfully appended ${newBenchmarks.length} DILO(s) to the benchmark database! Total observations: ${benchmarkData.length}`);
+}
+
+// Clear imported data
+function clearImportedData() {
+    if (importedDilos.length === 0) {
+        return;
+    }
+    
+    if (confirm('Are you sure you want to clear all imported data?')) {
+        importedDilos = [];
+        document.getElementById('importResultsSection').classList.add('hidden');
+        document.getElementById('aiImportFile').value = '';
+        alert('Imported data cleared.');
+    }
+}

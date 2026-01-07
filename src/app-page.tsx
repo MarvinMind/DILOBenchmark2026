@@ -116,6 +116,7 @@ export function renderAppPage(username: string, role: string) {
                 <div class="user-name">${username}</div>
                 <div class="user-role">${role}</div>
             </div>
+            ${role === 'Administrator' ? '<button onclick="openUserManagement()" class="logout-btn" style="margin-right: 8px;"><i class="fas fa-user-plus mr-2"></i>Create User</button>' : ''}
             <a href="/api/logout" onclick="return confirm('Logout?')" class="logout-btn">
                 <i class="fas fa-sign-out-alt mr-2"></i>Logout
             </a>
@@ -187,6 +188,9 @@ export function renderAppPage(username: string, role: string) {
                 </button>
                 <button onclick="showTab('entry')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="entry">
                     <i class="fas fa-keyboard mr-2"></i>Data Entry
+                </button>
+                <button onclick="showTab('import')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="import">
+                    <i class="fas fa-file-import mr-2"></i>AI Import
                 </button>
             </nav>
         </div>
@@ -361,6 +365,103 @@ export function renderAppPage(username: string, role: string) {
                 </p>
             </div>
         </div>
+        
+        <!-- AI Import Tab -->
+        <div id="importTab" class="tab-content">
+            <h3 class="text-2xl font-semibold mb-4">AI-Powered DILO Import</h3>
+            <p class="text-gray-600 dark:text-gray-400 mb-6">
+                Upload Excel DILO files to automatically extract all data and use AI to suggest Region, Country, Industry, and Workstream. Review and edit suggestions before importing.
+            </p>
+            
+            <div class="form-section">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">Upload DILO Excel File(s)</label>
+                    <input type="file" id="aiImportFile" accept=".xlsx,.xls" multiple
+                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 
+                                  file:rounded file:border-0 file:text-sm file:font-semibold
+                                  file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <p class="mt-2 text-xs text-gray-500">
+                        Select one or more DILO Excel files. AI will analyze and extract all data automatically.
+                    </p>
+                </div>
+                
+                <button onclick="processAIImport()" id="processImportBtn" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
+                    <i class="fas fa-magic mr-2"></i>Process with AI
+                </button>
+            </div>
+            
+            <div id="importProgress" class="hidden mt-4">
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <div class="flex items-center">
+                        <i class="fas fa-spinner fa-spin mr-3 text-blue-600"></i>
+                        <div>
+                            <p class="font-medium text-blue-900">Processing files...</p>
+                            <p class="text-sm text-blue-700" id="progressText">Analyzing 0 of 0 files</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- AI Import Results Table -->
+            <div id="importResultsSection" class="mt-6 hidden">
+                <div class="mb-4 flex gap-3">
+                    <button onclick="compareImportedData()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                        <i class="fas fa-chart-bar mr-2"></i>Compare to Benchmarks
+                    </button>
+                    <button onclick="appendImportedToBenchmarks()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                        <i class="fas fa-database mr-2"></i>Append to Database
+                    </button>
+                    <button onclick="clearImportedData()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+                        <i class="fas fa-times mr-2"></i>Clear All
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow overflow-x-auto">
+                    <table id="importResultsTable" class="w-full text-sm">
+                        <thead class="bg-gray-100 sticky top-0">
+                            <tr>
+                                <th class="p-2 border">#</th>
+                                <th class="p-2 border">TYPE</th>
+                                <th class="p-2 border">FILE</th>
+                                <th class="p-2 border">REGION</th>
+                                <th class="p-2 border">COUNTRY</th>
+                                <th class="p-2 border">DATE</th>
+                                <th class="p-2 border">STREAM</th>
+                                <th class="p-2 border">INDUSTRY 1</th>
+                                <th class="p-2 border">INDUSTRY 2</th>
+                                <th class="p-2 border">PATH</th>
+                                <th class="p-2 border">VA</th>
+                                <th class="p-2 border">NVA</th>
+                                <th class="p-2 border">AS</th>
+                                <th class="p-2 border">PS</th>
+                                <th class="p-2 border">TR</th>
+                                <th class="p-2 border">AD</th>
+                                <th class="p-2 border">MW</th>
+                                <th class="p-2 border">TL</th>
+                                <th class="p-2 border">AV</th>
+                                <th class="p-2 border">BR</th>
+                                <th class="p-2 border">PR</th>
+                                <th class="p-2 border">RO</th>
+                                <th class="p-2 border">DO</th>
+                                <th class="p-2 border">WORK</th>
+                                <th class="p-2 border">STUDY</th>
+                                <th class="p-2 border">AI Confidence</th>
+                                <th class="p-2 border">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="importResultsTableBody">
+                            <!-- Rows added dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="importPendingInfo" class="mt-4 p-4 bg-yellow-50 rounded">
+                    <p class="text-yellow-800">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        <span id="importPendingText">0 DILO(s) imported. Review AI suggestions (highlighted in yellow) and edit as needed before appending to database.</span>
+                    </p>
+                </div>
+            </div>
         </div>
         
         <!-- AI Analysis Section -->
@@ -388,7 +489,121 @@ export function renderAppPage(username: string, role: string) {
         </div>
     </div>
 
+    <!-- User Management Modal -->
+    <div id="userManagementModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[2000] hidden">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold">Create New User</h3>
+                <button onclick="closeUserManagement()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="createUserForm" onsubmit="return createNewUser(event)">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">Username</label>
+                    <input type="text" id="newUsername" required 
+                           class="w-full p-3 border rounded"
+                           placeholder="Enter username">
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">Full Name</label>
+                    <input type="text" id="newFullName" required 
+                           class="w-full p-3 border rounded"
+                           placeholder="Enter full name">
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">Role</label>
+                    <select id="newRole" required 
+                            class="w-full p-3 border rounded">
+                        <option value="Consultant">Consultant</option>
+                        <option value="Senior Consultant">Senior Consultant</option>
+                        <option value="Administrator">Administrator</option>
+                    </select>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-2">Password</label>
+                    <input type="password" id="newPassword" required 
+                           class="w-full p-3 border rounded"
+                           placeholder="Enter password" minlength="6">
+                    <p class="text-xs text-gray-500 mt-1">Minimum 6 characters</p>
+                </div>
+                
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-1 bg-blue-600 text-white px-6 py-3 rounded hover:bg-blue-700 font-medium">
+                        <i class="fas fa-user-plus mr-2"></i>Create User
+                    </button>
+                    <button type="button" onclick="closeUserManagement()" 
+                            class="flex-1 bg-gray-300 text-gray-800 px-6 py-3 rounded hover:bg-gray-400 font-medium">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+            
+            <div id="userCreationMessage" class="mt-4 p-3 rounded hidden"></div>
+        </div>
+    </div>
+
     <script src="/static/app.js"></script>
+    <script>
+        // User Management Functions
+        function openUserManagement() {
+            document.getElementById('userManagementModal').classList.remove('hidden');
+            document.getElementById('createUserForm').reset();
+            document.getElementById('userCreationMessage').classList.add('hidden');
+        }
+        
+        function closeUserManagement() {
+            document.getElementById('userManagementModal').classList.add('hidden');
+        }
+        
+        async function createNewUser(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('newUsername').value;
+            const fullName = document.getElementById('newFullName').value;
+            const role = document.getElementById('newRole').value;
+            const password = document.getElementById('newPassword').value;
+            
+            const messageDiv = document.getElementById('userCreationMessage');
+            
+            try {
+                const response = await fetch('/api/users/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, fullName, role, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    messageDiv.className = 'mt-4 p-3 rounded bg-green-100 text-green-800';
+                    messageDiv.textContent = data.message || 'User created successfully!';
+                    messageDiv.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        closeUserManagement();
+                    }, 2000);
+                } else {
+                    messageDiv.className = 'mt-4 p-3 rounded bg-red-100 text-red-800';
+                    messageDiv.textContent = data.message || 'Failed to create user';
+                    messageDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Error creating user:', error);
+                messageDiv.className = 'mt-4 p-3 rounded bg-red-100 text-red-800';
+                messageDiv.textContent = 'An error occurred. Please try again.';
+                messageDiv.classList.remove('hidden');
+            }
+            
+            return false;
+        }
+    </script>
 </body>
 </html>
   `;
