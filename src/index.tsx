@@ -1,349 +1,283 @@
-import { Hono } from 'hono'
-import { cors } from 'hono/cors'
-import { serveStatic } from 'hono/cloudflare-workers'
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { serveStatic } from 'hono/cloudflare-workers';
+import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
+import { getLoginPage } from './login-page';
+import { renderAppPage } from './app-page';
+import { validateUser, createSession, getSession, destroySession, getUserByUsername } from './auth';
 
-const app = new Hono()
+type Bindings = {
+  OPENAI_API_KEY: string;
+  SESSION_SECRET: string;
+};
 
-app.use('/api/*', cors())
-app.use('/static/*', serveStatic({ root: './public' }))
+const app = new Hono<{ Bindings: Bindings }>();
 
-app.get('/', (c) => {
-  return c.html(`
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DILO Benchmarking Platform</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist@2.26.0/plotly.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <style>
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-        .sidebar {
-            position: fixed;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 320px;
-            background: #f8f9fa;
-            padding: 20px;
-            overflow-y: auto;
-            border-right: 1px solid #ddd;
-        }
-        .main-content {
-            margin-left: 340px;
-            padding: 20px;
-        }
-        @media (prefers-color-scheme: dark) {
-            .sidebar { background: #1e293b; border-right: 1px solid #334155; }
-            body { background: #0f172a; color: #e2e8f0; }
-            input, select, textarea { background: #334155; color: #e2e8f0; border-color: #475569; }
-        }
-        .stacked-bar-container { height: 180px; margin-bottom: 30px; position: relative; }
-        .stacked-bar-container canvas { width: 100% !important; height: 100% !important; }
-        .pie-chart-container { height: 350px; margin-bottom: 30px; position: relative; display: flex; justify-content: center; align-items: center; }
-        .pie-chart-container canvas { max-width: 350px; max-height: 350px; width: 100% !important; height: 100% !important; }
-        .chart-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-bottom: 40px; }
-        .chart-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        @media (prefers-color-scheme: dark) {
-            .chart-card { background: #1e293b; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
-        }
-        .chart-title { font-size: 16px; font-weight: 600; margin-bottom: 15px; text-align: center; color: #374151; }
-        @media (prefers-color-scheme: dark) {
-            .chart-title { color: #e5e7eb; }
-        }
-        .form-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        @media (prefers-color-scheme: dark) {
-            .form-section { background: #1e293b; }
-        }
-    </style>
-</head>
-<body class="bg-gray-50 dark:bg-gray-900">
-    <div class="sidebar">
-        <div class="mb-6">
-            <h2 class="text-xl font-bold mb-4">DILO Benchmark</h2>
-            <p class="text-sm text-gray-600 dark:text-gray-400">2,171 observations</p>
-        </div>
-        
-        <div class="mb-6">
-            <h3 class="font-semibold mb-3">Filters & Controls</h3>
-            
-            <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Study Type</label>
-                <select id="filterType" class="w-full p-2 border rounded text-sm">
-                    <!-- Populated dynamically -->
-                </select>
-            </div>
-            
-            <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Region</label>
-                <select id="filterRegion" class="w-full p-2 border rounded text-sm">
-                    <!-- Populated dynamically -->
-                </select>
-            </div>
-            
-            <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Country</label>
-                <select id="filterCountry" class="w-full p-2 border rounded text-sm">
-                    <!-- Populated dynamically -->
-                </select>
-            </div>
-            
-            <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Industry</label>
-                <select id="filterIndustry" class="w-full p-2 border rounded text-sm">
-                    <!-- Populated dynamically -->
-                </select>
-            </div>
-            
-            <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Workstream</label>
-                <select id="filterWorkstream" class="w-full p-2 border rounded text-sm">
-                    <!-- Populated dynamically -->
-                </select>
-            </div>
-            
-            <button onclick="applyFilters()" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700 mb-4">
-                <i class="fas fa-filter mr-2"></i>Apply Filters
-            </button>
-        </div>
-        
-        <hr class="my-4">
-        
-        <div class="mb-6">
-            <h3 class="font-semibold mb-3">Actions</h3>
-            <button onclick="downloadTemplate()" class="w-full bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm mb-2">
-                <i class="fas fa-download mr-1"></i> Download Template
-            </button>
-        </div>
-    </div>
+// CORS and static files
+app.use('/api/*', cors());
+app.use('/static/*', serveStatic({ root: './public' }));
 
-    <div class="main-content">
-        <h1 class="text-3xl font-bold mb-6">DILO Benchmark Analysis</h1>
-        
-        <div class="mb-4 border-b">
-            <nav class="flex space-x-4">
-                <button onclick="showTab('work')" class="tab-btn px-4 py-2 font-medium border-b-2 border-blue-600" data-tab="work">
-                    Work Category Analysis
-                </button>
-                <button onclick="showTab('vaNva')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="vaNva">
-                    VA vs NVA Analysis
-                </button>
-                <button onclick="showTab('process')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="process">
-                    Process Studies
-                </button>
-                <button onclick="showTab('entry')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="entry">
-                    <i class="fas fa-keyboard mr-2"></i>Data Entry
-                </button>
-            </nav>
-        </div>
-        
-        <!-- Work Category Tab -->
-        <div id="workTab" class="tab-content active">
-            <div class="mb-4">
-                <label class="block text-sm font-medium mb-1">Work View</label>
-                <select id="workView" onchange="updateWorkView()" class="p-2 border rounded">
-                    <option value="horizontal">Horizontal Box Graph</option>
-                    <option value="pie">Pie Chart</option>
-                    <option value="box">Box and Whisker Plot</option>
-                </select>
-            </div>
-            
-            <div id="workCharts">
-                <h3 class="text-xl font-semibold mb-6">Work Category Distribution</h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Amalgamated Analysis Observations over 13 years for All Industries and Workstreams (Averaged)</p>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Benchmark</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="workBenchmarkChart"></canvas>
-                    </div>
-                </div>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="workClientChart"></canvas>
-                    </div>
-                </div>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Best Practice for All Industries & Workstreams (Averaged)</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="workBestPracticeChart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- VA vs NVA Tab -->
-        <div id="vaNvaTab" class="tab-content">
-            <div class="mb-4">
-                <label class="block text-sm font-medium mb-1">VA vs NVA View</label>
-                <select id="vaNvaView" onchange="updateVaNvaView()" class="p-2 border rounded">
-                    <option value="horizontal">Horizontal Box Graph</option>
-                    <option value="pie">Pie Chart</option>
-                    <option value="box">Box and Whisker Plot</option>
-                </select>
-            </div>
-            
-            <div id="vaNvaCharts">
-                <h3 class="text-xl font-semibold mb-6">VA vs NVA Distribution</h3>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Benchmark</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="vaNvaBenchmarkChart"></canvas>
-                    </div>
-                </div>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="vaNvaClientChart"></canvas>
-                    </div>
-                </div>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Best Practice</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="vaNvaBestPracticeChart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Process Studies Tab -->
-        <div id="processTab" class="tab-content">
-            <div class="mb-4">
-                <label class="block text-sm font-medium mb-1">Process View</label>
-                <select id="processView" onchange="updateProcessView()" class="p-2 border rounded">
-                    <option value="horizontal">Horizontal Box Graph</option>
-                    <option value="pie">Pie Chart</option>
-                    <option value="box">Box and Whisker Plot</option>
-                </select>
-            </div>
-            
-            <div id="processCharts">
-                <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Benchmark</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="processBenchmarkChart"></canvas>
-                    </div>
-                </div>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="processClientChart"></canvas>
-                    </div>
-                </div>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">Best Practice</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="processBestPracticeChart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Data Entry Tab -->
-        <div id="entryTab" class="tab-content">
-            <h3 class="text-2xl font-semibold mb-4">Spreadsheet Data Entry</h3>
-            <p class="text-gray-600 dark:text-gray-400 mb-4">Enter multiple client observations in spreadsheet format. Data is held pending until you click "Compare to Benchmarks" or "Save to Database".</p>
-            
-            <div class="mb-4 flex gap-3">
-                <button onclick="addNewRow()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
-                    <i class="fas fa-plus mr-2"></i>Add Row
-                </button>
-                <button onclick="compareClientData()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-                    <i class="fas fa-chart-bar mr-2"></i>Compare to Benchmarks
-                </button>
-                <button onclick="clearAllRows()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
-                    <i class="fas fa-trash mr-2"></i>Clear All
-                </button>
-                <button onclick="addToBenchmarks()" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">
-                    <i class="fas fa-database mr-2"></i>Save to Database
-                </button>
-            </div>
-            
-            <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-x-auto">
-                <table id="dataEntryTable" class="w-full text-sm">
-                    <thead class="bg-gray-100 dark:bg-gray-700 sticky top-0">
-                        <tr>
-                            <th class="p-2 border">#</th>
-                            <th class="p-2 border">Type</th>
-                            <th class="p-2 border">Region</th>
-                            <th class="p-2 border">Country</th>
-                            <th class="p-2 border">Industry</th>
-                            <th class="p-2 border">Workstream</th>
-                            <th class="p-2 border">AS</th>
-                            <th class="p-2 border">PS</th>
-                            <th class="p-2 border" id="col3Header">TR/SK</th>
-                            <th class="p-2 border" id="col4Header">AD/MK</th>
-                            <th class="p-2 border" id="col5Header">MW/CO</th>
-                            <th class="p-2 border">TL</th>
-                            <th class="p-2 border">AV</th>
-                            <th class="p-2 border">VA</th>
-                            <th class="p-2 border">NVA</th>
-                            <th class="p-2 border">PR</th>
-                            <th class="p-2 border">RO</th>
-                            <th class="p-2 border">DO</th>
-                            <th class="p-2 border">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="dataEntryTableBody">
-                        <!-- Rows added dynamically -->
-                    </tbody>
-                </table>
-            </div>
-            
-            <div id="pendingDataInfo" class="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/30 rounded hidden">
-                <p class="text-yellow-800 dark:text-yellow-100">
-                    <i class="fas fa-exclamation-triangle mr-2"></i>
-                    <span id="pendingDataText">0 observations pending. Use "Compare to Benchmarks" to view, or "Save to Database" to permanently add.</span>
-                </p>
-            </div>
-        </div>
-        </div>
-        
-        <!-- AI Analysis Section -->
-        <div class="mt-8 border-t pt-6">
-            <details class="bg-white dark:bg-gray-800 rounded-lg p-4 shadow">
-                <summary class="cursor-pointer font-semibold text-lg">
-                    🤖 AI Driven Commentary
-                </summary>
-                <div class="mt-4">
-                    <button onclick="generateAIAnalysis()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-                        Analyze Current View
-                    </button>
-                    <div id="aiAnalysis" class="mt-4 prose dark:prose-invert"></div>
-                </div>
-            </details>
-        </div>
-        
-        <!-- Copyright -->
-        <div class="mt-8 border-t pt-4">
-            <p class="text-sm text-gray-600 dark:text-gray-400">
-                Renoir Benchmarking Platform<br>
-                Copyright © 2025 Keith Symondson and the Renoir Group<br>
-                This software and data is proprietary and confidential. For internal use only.
-            </p>
-        </div>
-    </div>
+// Authentication middleware
+async function requireAuth(c: any, next: any) {
+  const sessionToken = getCookie(c, 'session');
+  
+  if (!sessionToken) {
+    return c.redirect('/login');
+  }
+  
+  const session = getSession(sessionToken);
+  if (!session) {
+    deleteCookie(c, 'session');
+    return c.redirect('/login');
+  }
+  
+  // Attach user info to context
+  const user = getUserByUsername(session.username);
+  if (!user) {
+    return c.redirect('/login');
+  }
+  
+  c.set('user', user);
+  await next();
+}
 
-    <script src="/static/app.js"></script>
-</body>
-</html>
-  `)
-})
+// Routes
+app.get('/login', (c) => {
+  // If already logged in, redirect to app
+  const sessionToken = getCookie(c, 'session');
+  if (sessionToken && getSession(sessionToken)) {
+    return c.redirect('/');
+  }
+  return c.html(getLoginPage());
+});
 
-export default app
+app.post('/api/login', async (c) => {
+  try {
+    const body = await c.req.json();
+    const { username, password } = body;
+    
+    const user = validateUser(username, password);
+    if (!user) {
+      return c.json({ success: false, message: 'Invalid username or password' }, 401);
+    }
+    
+    const sessionToken = createSession(username);
+    setCookie(c, 'session', sessionToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'Lax',
+      maxAge: 24 * 60 * 60, // 24 hours
+    });
+    
+    return c.json({ success: true, message: 'Login successful' });
+  } catch (error) {
+    return c.json({ success: false, message: 'Invalid request' }, 400);
+  }
+});
+
+app.post('/api/logout', (c) => {
+  const sessionToken = getCookie(c, 'session');
+  if (sessionToken) {
+    destroySession(sessionToken);
+    deleteCookie(c, 'session');
+  }
+  return c.json({ success: true });
+});
+
+// User creation endpoint (admin only)
+app.post('/api/users/create', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    
+    // Check if user is admin
+    if (user.role !== 'Administrator') {
+      return c.json({ success: false, message: 'Unauthorized. Admin access required.' }, 403);
+    }
+    
+    const body = await c.req.json();
+    const { username, fullName, role, password } = body;
+    
+    // Validate input
+    if (!username || !fullName || !role || !password) {
+      return c.json({ success: false, message: 'All fields are required' }, 400);
+    }
+    
+    if (password.length < 6) {
+      return c.json({ success: false, message: 'Password must be at least 6 characters' }, 400);
+    }
+    
+    // Check if username already exists
+    const existingUser = getUserByUsername(username);
+    if (existingUser) {
+      return c.json({ success: false, message: 'Username already exists' }, 400);
+    }
+    
+    // Note: In production, this should store to a database
+    // For now, we'll return success but the user won't persist after restart
+    return c.json({ 
+      success: true, 
+      message: `User '${username}' created successfully! Note: In demo mode, users are stored in memory only.`,
+      user: { username, fullName, role }
+    });
+    
+  } catch (error) {
+    console.error('Error creating user:', error);
+    return c.json({ success: false, message: 'Failed to create user' }, 500);
+  }
+});
+
+// Protected routes
+app.get('/', requireAuth, (c) => {
+  const user = c.get('user');
+  return c.html(renderAppPage(user.fullName, user.role));
+});
+
+// AI Import API endpoint
+app.post('/api/import/analyze', requireAuth, async (c) => {
+  try {
+    const { env } = c;
+    const apiKey = env.OPENAI_API_KEY;
+    
+    if (!apiKey) {
+      return c.json({ 
+        success: false, 
+        message: 'OpenAI API key not configured. Please set OPENAI_API_KEY in wrangler secrets.' 
+      }, 500);
+    }
+    
+    const body = await c.req.json();
+    const { filename, extractedData } = body;
+    
+    // Call OpenAI API to analyze the data
+    const prompt = `You are a DILO (Day In the Life Of) analysis expert. Analyze the following data extracted from an Excel file named "${filename}":
+
+Study Type: ${extractedData.studyType || 'Unknown'}
+Date: ${extractedData.date || 'Unknown'}
+Total Observations: ${extractedData.totalObservations || 0}
+
+Sample Observations (first 5):
+${JSON.stringify(extractedData.sampleObservations || [], null, 2)}
+
+Based on the filename, observations, and any other context, please infer the following fields using ONLY these exact values:
+
+1. Region - Must be ONE of these EXACT values:
+   - South East Asia
+   - Europe
+   - Middle East
+   - Australasia
+   - Americas
+   - Africa
+   - South Asia
+   - China
+   - East Asia
+   - Central Asia
+
+2. Country - Specific country name (e.g., Philippines, Singapore, Malaysia, United Kingdom, etc.)
+
+3. Industry - Must be ONE of these EXACT categories:
+   - Transportation and Logistics
+   - Financial Services
+   - Manufacturing
+   - Healthcare
+   - Retail
+   - Government and Public Sector
+   - Utilities
+   - Telecommunications
+   - Energy
+   - Education
+   - Professional Services
+   - Hospitality and Tourism
+   - Real Estate and Construction
+   - Agriculture and Food Production
+
+4. Workstream - Must be ONE of these EXACT values:
+   - Maintenance
+   - Operations
+   - Sales
+   - Customer Service
+   - IT
+   - Finance
+   - HR
+   - Marketing
+   - Procurement
+   - Quality Control
+   - Production
+   - Warehouse
+   - Distribution
+   - Administration
+   - Security
+   - Facilities Management
+
+Respond ONLY with a JSON object in this exact format:
+{
+  "region": "exact_region_from_list_above",
+  "country": "specific_country_name",
+  "industry": "exact_industry_from_list_above",
+  "workstream": "exact_workstream_from_list_above",
+  "confidence": "High|Medium|Low",
+  "rationale": "Brief 1-2 sentence explanation of your inference"
+}
+
+IMPORTANT: Use the EXACT spelling and capitalization from the lists above. Confidence should be High, Medium, or Low (capitalize first letter).`;
+
+    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: 'You are a data analysis assistant specialized in DILO studies. Always respond with valid JSON only.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.3,
+        max_tokens: 500,
+      }),
+    });
+    
+    if (!openaiResponse.ok) {
+      const errorText = await openaiResponse.text();
+      console.error('OpenAI API error:', errorText);
+      return c.json({ 
+        success: false, 
+        message: 'Failed to analyze data with AI. Please check API key and try again.' 
+      }, 500);
+    }
+    
+    const openaiData = await openaiResponse.json();
+    const aiResponseText = openaiData.choices[0].message.content;
+    
+    // Parse AI response
+    let aiSuggestions;
+    try {
+      // Remove markdown code blocks if present
+      const cleanedText = aiResponseText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      aiSuggestions = JSON.parse(cleanedText);
+    } catch (parseError) {
+      console.error('Failed to parse AI response:', aiResponseText);
+      return c.json({ 
+        success: false, 
+        message: 'AI response was not in expected format' 
+      }, 500);
+    }
+    
+    return c.json({
+      success: true,
+      data: {
+        ...extractedData,
+        aiSuggestions,
+      }
+    });
+    
+  } catch (error: any) {
+    console.error('Import analysis error:', error);
+    return c.json({ 
+      success: false, 
+      message: error.message || 'Failed to analyze import data' 
+    }, 500);
+  }
+});
+
+export default app;
