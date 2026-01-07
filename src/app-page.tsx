@@ -391,8 +391,5 @@ export function renderAppPage(username: string, role: string) {
     <script src="/static/app.js"></script>
 </body>
 </html>
-  `)
-})
-
   `;
 }
