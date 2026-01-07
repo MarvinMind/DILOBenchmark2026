@@ -1436,68 +1436,118 @@ async function processAIImport() {
             // Parse CHARTS sheet as JSON array
             const chartsData = XLSX.utils.sheet_to_json(chartsSheet, { header: 1 });
             
-            // Find the correct column block based on study type
-            // The CHARTS sheet has multiple sections side-by-side:
-            // - VALUE ADDED at columns O-R (indices 14-17) - Row 6-8
-            // - SUPERVISION at columns O-R (indices 14-17) - Row 14+
-            // - SALES at columns AA-AD (indices 26-29) - Row 14+
+            // CHARTS sheet has two possible formats:
+            // Format 1: Headers in row 1, data in rows 5-11 (column-based)
+            // Format 2: Headers in row 10, data in rows 14+ (row-based with side-by-side blocks)
             
             let studyColumnOffset = -1;
             let foundStudyType = false;
+            let formatType = 0; // 0=unknown, 1=column-based, 2=row-based
             
-            // Scan row 10 to find which column block contains our study type
-            if (chartsData.length > 9) {
-                const headerRow = chartsData[9]; // Row 10 (0-indexed)
-                for (let col = 0; col < headerRow.length; col++) {
-                    const cellValue = String(headerRow[col] || '').trim().toUpperCase();
-                    if (cellValue === studyType.toUpperCase()) {
+            // Try Format 1: Check row 1 for study type header (e.g., "SUPERVISION DILO")
+            if (chartsData.length > 0) {
+                const row1 = chartsData[0];
+                for (let col = 0; col < row1.length; col++) {
+                    const cellValue = String(row1[col] || '').trim().toUpperCase();
+                    // Match patterns like "SUPERVISION DILO", "SALES DILO", "PROCESS DILO"
+                    if (cellValue.includes(studyType.toUpperCase())) {
                         studyColumnOffset = col;
                         foundStudyType = true;
+                        formatType = 1;
                         break;
                     }
                 }
             }
             
-            // If we found the study type column, extract data from that block
-            if (foundStudyType && studyColumnOffset >= 0) {
-                // Extract VALUE ADDED data (always at columns O-R, indices 14-17, rows 6-8)
-                if (chartsData.length > 7) {
-                    // Row 6 (index 5): VA
-                    totals.VA = parseFloat(chartsData[5][16]) || 0;
-                    // Row 7 (index 6): BVA
-                    totals.BVA = parseFloat(chartsData[6][16]) || 0;
-                    // Row 8 (index 7): NVA
-                    totals.NVA = parseFloat(chartsData[7][16]) || 0;
+            // Try Format 2: Check row 10 for study type header
+            if (!foundStudyType && chartsData.length > 9) {
+                const row10 = chartsData[9];
+                for (let col = 0; col < row10.length; col++) {
+                    const cellValue = String(row10[col] || '').trim().toUpperCase();
+                    if (cellValue === studyType.toUpperCase()) {
+                        studyColumnOffset = col;
+                        foundStudyType = true;
+                        formatType = 2;
+                        break;
+                    }
                 }
-                
-                // Extract study-specific data from rows 14+ (index 13+)
-                // The code is at studyColumnOffset, value is 2 columns to the right
-                const codeCol = studyColumnOffset;
-                const valueCol = studyColumnOffset + 2;
-                
-                for (let rowIdx = 13; rowIdx < Math.min(25, chartsData.length); rowIdx++) {
-                    const row = chartsData[rowIdx];
-                    if (!row || row.length <= valueCol) continue;
+            }
+            
+            if (foundStudyType && studyColumnOffset >= 0) {
+                if (formatType === 1) {
+                    // Format 1: Column-based (headers in row 1, data in rows 5-11)
+                    // VALUE ADDED section (always at column 0)
+                    if (chartsData.length > 6) {
+                        // Row 5 (index 4): VA - value at column 3
+                        totals.VA = parseFloat(chartsData[4][3]) || 0;
+                        // Row 6 (index 5): NVA - value at column 3
+                        totals.NVA = parseFloat(chartsData[5][3]) || 0;
+                    }
                     
-                    const code = String(row[codeCol] || '').trim().toUpperCase();
-                    const value = parseFloat(row[valueCol]) || 0;
+                    // Study-specific data (rows 5-11, code at offset+1, value at offset+3)
+                    const codeCol = studyColumnOffset + 1;
+                    const valueCol = studyColumnOffset + 3;
                     
-                    // Map codes to totals
-                    if (code === 'AS') totals.AS = value;
-                    else if (code === 'PS') totals.PS = value;
-                    else if (code === 'TR') totals.TR = value;
-                    else if (code === 'AD') totals.AD = value;
-                    else if (code === 'MW') totals.MW = value;
-                    else if (code === 'TL') totals.TL = value;
-                    else if (code === 'AV') totals.AV = value;
-                    else if (code === 'BR') totals.BR = value;
-                    else if (code === 'PR') totals.PR = value;
-                    else if (code === 'SU' || code === 'RO') totals.RO = value;
-                    else if (code === 'DO') totals.DO = value;
-                    // Sales codes
-                    else if (code === 'SK') totals.SK = value;
-                    else if (code === 'MK') totals.MK = value;
-                    else if (code === 'CO') totals.CO = value;
+                    for (let rowIdx = 4; rowIdx < Math.min(15, chartsData.length); rowIdx++) {
+                        const row = chartsData[rowIdx];
+                        if (!row || row.length <= valueCol) continue;
+                        
+                        const code = String(row[codeCol] || '').trim().toUpperCase();
+                        const value = parseFloat(row[valueCol]) || 0;
+                        
+                        if (code === 'AS') totals.AS = value;
+                        else if (code === 'PS') totals.PS = value;
+                        else if (code === 'TR') totals.TR = value;
+                        else if (code === 'AD') totals.AD = value;
+                        else if (code === 'MW') totals.MW = value;
+                        else if (code === 'TL') totals.TL = value;
+                        else if (code === 'AV') totals.AV = value;
+                        else if (code === 'BR') totals.BR = value;
+                        else if (code === 'P' || code === 'PR') totals.PR = value;
+                        else if (code === 'S' || code === 'SU' || code === 'RO') totals.RO = value;
+                        else if (code === 'D' || code === 'DO') totals.DO = value;
+                        // Sales codes
+                        else if (code === 'SK') totals.SK = value;
+                        else if (code === 'MK') totals.MK = value;
+                        else if (code === 'CO') totals.CO = value;
+                    }
+                    
+                } else if (formatType === 2) {
+                    // Format 2: Row-based (headers in row 10, data in rows 14+)
+                    // VALUE ADDED data (columns O-R, indices 14-17, rows 6-8)
+                    if (chartsData.length > 7) {
+                        totals.VA = parseFloat(chartsData[5][16]) || 0;
+                        totals.BVA = parseFloat(chartsData[6][16]) || 0;
+                        totals.NVA = parseFloat(chartsData[7][16]) || 0;
+                    }
+                    
+                    // Study-specific data (rows 14+, code at offset, value at offset+2)
+                    const codeCol = studyColumnOffset;
+                    const valueCol = studyColumnOffset + 2;
+                    
+                    for (let rowIdx = 13; rowIdx < Math.min(25, chartsData.length); rowIdx++) {
+                        const row = chartsData[rowIdx];
+                        if (!row || row.length <= valueCol) continue;
+                        
+                        const code = String(row[codeCol] || '').trim().toUpperCase();
+                        const value = parseFloat(row[valueCol]) || 0;
+                        
+                        if (code === 'AS') totals.AS = value;
+                        else if (code === 'PS') totals.PS = value;
+                        else if (code === 'TR') totals.TR = value;
+                        else if (code === 'AD') totals.AD = value;
+                        else if (code === 'MW') totals.MW = value;
+                        else if (code === 'TL') totals.TL = value;
+                        else if (code === 'AV') totals.AV = value;
+                        else if (code === 'BR') totals.BR = value;
+                        else if (code === 'PR') totals.PR = value;
+                        else if (code === 'SU' || code === 'RO') totals.RO = value;
+                        else if (code === 'DO') totals.DO = value;
+                        // Sales codes
+                        else if (code === 'SK') totals.SK = value;
+                        else if (code === 'MK') totals.MK = value;
+                        else if (code === 'CO') totals.CO = value;
+                    }
                 }
                 
                 // Calculate WORK and STUDY
