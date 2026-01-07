@@ -1092,13 +1092,13 @@ function addNewRow() {
     const row = tbody.insertRow();
     row.id = `row_${rowIndex}`;
     
-    // Row number
+    // 1. Row number
     row.insertCell().innerHTML = `<span class="font-semibold">${rowIndex + 1}</span>`;
     
-    // Type dropdown
+    // 2. TYPE dropdown
     const typeCell = row.insertCell();
     typeCell.innerHTML = `
-        <select id="type_${rowIndex}" class="w-full p-1 border rounded" onchange="updateColumnHeaders(${rowIndex})">
+        <select id="type_${rowIndex}" class="w-full p-1 border rounded">
             <option value="">Select...</option>
             <option value="Supervision">Supervision</option>
             <option value="Sales">Sales</option>
@@ -1106,63 +1106,55 @@ function addNewRow() {
         </select>
     `;
     
-    // Region dropdown
-    const regionCell = row.insertCell();
+    // 3. FILE (text input)
+    row.insertCell().innerHTML = `<input type="text" id="file_${rowIndex}" class="w-full p-1 border rounded" placeholder="Filename">`;
+    
+    // 4. REGION dropdown
     const regionOptions = ['<option value="">Select...</option>'];
     if (filterOptions.regions) {
-        filterOptions.regions.forEach(r => {
-            regionOptions.push(`<option value="${r}">${r}</option>`);
-        });
+        filterOptions.regions.forEach(r => regionOptions.push(`<option value="${r}">${r}</option>`));
     }
-    regionCell.innerHTML = `<select id="region_${rowIndex}" class="w-full p-1 border rounded">${regionOptions.join('')}</select>`;
+    row.insertCell().innerHTML = `<select id="region_${rowIndex}" class="w-full p-1 border rounded">${regionOptions.join('')}</select>`;
     
-    // Country dropdown
-    const countryCell = row.insertCell();
+    // 5. COUNTRY dropdown
     const countryOptions = ['<option value="">Select...</option>'];
     if (filterOptions.countries) {
-        filterOptions.countries.forEach(c => {
-            countryOptions.push(`<option value="${c}">${c}</option>`);
-        });
+        filterOptions.countries.forEach(c => countryOptions.push(`<option value="${c}">${c}</option>`));
     }
-    countryCell.innerHTML = `<select id="country_${rowIndex}" class="w-full p-1 border rounded">${countryOptions.join('')}</select>`;
+    row.insertCell().innerHTML = `<select id="country_${rowIndex}" class="w-full p-1 border rounded">${countryOptions.join('')}</select>`;
     
-    // Industry dropdown
-    const industryCell = row.insertCell();
-    const industryOptions = ['<option value="">Select...</option>'];
-    if (filterOptions.industries) {
-        filterOptions.industries.forEach(i => {
-            industryOptions.push(`<option value="${i}">${i}</option>`);
-        });
-    }
-    industryCell.innerHTML = `<select id="industry_${rowIndex}" class="w-full p-1 border rounded">${industryOptions.join('')}</select>`;
+    // 6. DATE (date input)
+    const today = new Date().toISOString().split('T')[0];
+    row.insertCell().innerHTML = `<input type="date" id="date_${rowIndex}" class="w-full p-1 border rounded" value="${today}">`;
     
-    // Workstream dropdown
-    const streamCell = row.insertCell();
+    // 7. STREAM dropdown
     const streamOptions = ['<option value="">Select...</option>'];
     if (filterOptions.streams) {
-        filterOptions.streams.forEach(s => {
-            streamOptions.push(`<option value="${s}">${s}</option>`);
-        });
+        filterOptions.streams.forEach(s => streamOptions.push(`<option value="${s}">${s}</option>`));
     }
-    streamCell.innerHTML = `<select id="stream_${rowIndex}" class="w-full p-1 border rounded">${streamOptions.join('')}</select>`;
+    row.insertCell().innerHTML = `<select id="stream_${rowIndex}" class="w-full p-1 border rounded">${streamOptions.join('')}</select>`;
     
-    // Work category columns (AS, PS, TR/SK, AD/MK, MW/CO, TL, AV)
-    const workCols = ['AS', 'PS', 'col3', 'col4', 'col5', 'TL', 'AV'];
-    workCols.forEach(col => {
-        const cell = row.insertCell();
-        cell.innerHTML = `<input type="number" id="${col}_${rowIndex}" class="w-full p-1 border rounded" min="0" step="0.01" value="0">`;
+    // 8. INDUSTRY 1 dropdown
+    const industry1Options = ['<option value="">Select...</option>'];
+    if (filterOptions.industries) {
+        filterOptions.industries.forEach(i => industry1Options.push(`<option value="${i}">${i}</option>`));
+    }
+    row.insertCell().innerHTML = `<select id="industry1_${rowIndex}" class="w-full p-1 border rounded">${industry1Options.join('')}</select>`;
+    
+    // 9. INDUSTRY 2 (text input)
+    row.insertCell().innerHTML = `<input type="text" id="industry2_${rowIndex}" class="w-full p-1 border rounded" placeholder="Industry 2">`;
+    
+    // 10. PATH (text input)
+    row.insertCell().innerHTML = `<input type="text" id="path_${rowIndex}" class="w-full p-1 border rounded" placeholder="Path">`;
+    
+    // 11-25: Numeric columns (VA, NVA, AS, PS, TR, AD, MW, TL, AV, BR, PR, RO, DO, WORK, STUDY)
+    const numericCols = ['VA', 'NVA', 'AS', 'PS', 'TR', 'AD', 'MW', 'TL', 'AV', 'BR', 'PR', 'RO', 'DO', 'WORK', 'STUDY'];
+    numericCols.forEach(col => {
+        row.insertCell().innerHTML = `<input type="number" id="${col}_${rowIndex}" class="w-full p-1 border rounded" min="0" step="0.01" value="0.00">`;
     });
     
-    // VA, NVA, PR, RO, DO
-    const otherCols = ['VA', 'NVA', 'PR', 'RO', 'DO'];
-    otherCols.forEach(col => {
-        const cell = row.insertCell();
-        cell.innerHTML = `<input type="number" id="${col}_${rowIndex}" class="w-full p-1 border rounded" min="0" step="0.01" value="0">`;
-    });
-    
-    // Actions column
-    const actionsCell = row.insertCell();
-    actionsCell.innerHTML = `
+    // 26. Actions column
+    row.insertCell().innerHTML = `
         <button onclick="deleteRow(${rowIndex})" class="text-red-600 hover:text-red-800">
             <i class="fas fa-trash"></i>
         </button>

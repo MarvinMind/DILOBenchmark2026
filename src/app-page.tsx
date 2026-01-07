@@ -338,23 +338,30 @@ export function renderAppPage(username: string, role: string) {
                     <thead class="bg-gray-100 dark:bg-gray-700 sticky top-0">
                         <tr>
                             <th class="p-2 border">#</th>
-                            <th class="p-2 border">Type</th>
-                            <th class="p-2 border">Region</th>
-                            <th class="p-2 border">Country</th>
-                            <th class="p-2 border">Industry</th>
-                            <th class="p-2 border">Workstream</th>
-                            <th class="p-2 border">AS</th>
-                            <th class="p-2 border">PS</th>
-                            <th class="p-2 border" id="col3Header">TR/SK</th>
-                            <th class="p-2 border" id="col4Header">AD/MK</th>
-                            <th class="p-2 border" id="col5Header">MW/CO</th>
-                            <th class="p-2 border">TL</th>
-                            <th class="p-2 border">AV</th>
+                            <th class="p-2 border">TYPE</th>
+                            <th class="p-2 border">FILE</th>
+                            <th class="p-2 border">REGION</th>
+                            <th class="p-2 border">COUNTRY</th>
+                            <th class="p-2 border">DATE</th>
+                            <th class="p-2 border">STREAM</th>
+                            <th class="p-2 border">INDUSTRY 1</th>
+                            <th class="p-2 border">INDUSTRY 2</th>
+                            <th class="p-2 border">PATH</th>
                             <th class="p-2 border">VA</th>
                             <th class="p-2 border">NVA</th>
+                            <th class="p-2 border">AS</th>
+                            <th class="p-2 border">PS</th>
+                            <th class="p-2 border">TR</th>
+                            <th class="p-2 border">AD</th>
+                            <th class="p-2 border">MW</th>
+                            <th class="p-2 border">TL</th>
+                            <th class="p-2 border">AV</th>
+                            <th class="p-2 border">BR</th>
                             <th class="p-2 border">PR</th>
                             <th class="p-2 border">RO</th>
                             <th class="p-2 border">DO</th>
+                            <th class="p-2 border">WORK</th>
+                            <th class="p-2 border">STUDY</th>
                             <th class="p-2 border">Actions</th>
                         </tr>
                     </thead>
@@ -375,9 +382,22 @@ export function renderAppPage(username: string, role: string) {
         <!-- AI Import Tab -->
         <div id="importTab" class="tab-content">
             <h3 class="text-2xl font-semibold mb-4">AI-Powered DILO Import</h3>
-            <p class="text-gray-600 dark:text-gray-400 mb-6">
+            <p class="text-gray-600 dark:text-gray-400 mb-4">
                 Upload Excel DILO files to automatically extract all data and use AI to suggest Region, Country, Industry, and Workstream. Review and edit suggestions before importing.
             </p>
+            
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-exclamation-triangle text-yellow-400"></i>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm text-yellow-700">
+                            <strong>Note:</strong> AI Import requires OpenAI API configuration. If you see "Failed to analyze file with AI" errors, please configure your OpenAI API key in GenSpark's API Keys tab and click "Inject" to enable AI features.
+                        </p>
+                    </div>
+                </div>
+            </div>
             
             <div class="form-section">
                 <div class="mb-4">
