@@ -29,7 +29,23 @@
 
 ## Recent Updates
 
-### 2026-01-07: AI Import Data Extraction Fix ⚡
+### 2026-01-07: Data Entry & UI Fixes 📊
+
+**Update 3: Data Entry Table - All 25 Columns**
+
+Fixed Data Entry table to match the AI Import structure with all 25 columns:
+- **New columns added**: FILE, DATE, INDUSTRY 2, PATH, BR (Breaks), WORK (calculated), STUDY (calculated)
+- **Complete column list**: #, TYPE, FILE, REGION, COUNTRY, DATE, STREAM, INDUSTRY 1, INDUSTRY 2, PATH, VA, NVA, AS, PS, TR, AD, MW, TL, AV, BR, PR, RO, DO, WORK, STUDY, Actions
+- Users can now enter complete DILO data manually with all metadata fields
+- Date picker defaults to today's date for convenience
+
+**Update 2: Sidebar Layout Fix**
+
+Fixed missing sidebar container causing filters to appear on the right side:
+- Added missing `<div class="sidebar">` opening tag and "Filters" header
+- Sidebar now properly displays on the left side of the screen with all filter controls
+
+**Update 1: AI Import Data Extraction Fix ⚡**
 
 **Critical Bug Fix**: Fixed AI Import to correctly extract numeric values from Excel CHARTS sheet.
 
@@ -51,6 +67,12 @@
   - STUDY = WORK + AV + BR
 
 **Result**: AI Import now correctly displays all numeric values from the CHARTS sheet!
+
+**Important Note**: AI Import requires OpenAI API configuration. If you see "Failed to analyze file with AI" errors:
+1. Go to GenSpark's **API Keys** tab
+2. Generate a new API key  
+3. Click **"Inject"** to configure the sandbox environment
+4. The AI Import feature will then work to suggest Region, Country, Industry, and Workstream values
 
 ### 2026-01-06
 
