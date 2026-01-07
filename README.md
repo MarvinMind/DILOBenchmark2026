@@ -27,7 +27,32 @@
 - **Sandbox Demo**: https://3000-iemdx7wfaa8qctj93xzzy-b237eb32.sandbox.novita.ai
 - **Production**: (Will be set after Cloudflare Pages deployment)
 
-## Recent Updates (2026-01-06)
+## Recent Updates
+
+### 2026-01-07: AI Import Data Extraction Fix ⚡
+
+**Critical Bug Fix**: Fixed AI Import to correctly extract numeric values from Excel CHARTS sheet.
+
+**Problem**: AI Import wasn't populating numeric columns (VA, NVA, AS, PS, TR, AD, MW, TL, AV, BR, PR, RO, DO, WORK, STUDY) - all values showed as zeros.
+
+**Root Cause**: The CHARTS sheet has a row-based multi-column layout where different study types (SUPERVISION, SALES, etc.) are in separate column blocks side-by-side. The code was trying to read from fixed cells (H4, H5, etc.) which were undefined.
+
+**Solution**: 
+- Scan Row 10 to find which column block contains the study type
+- Extract VALUE ADDED data from columns O-R (indices 14-17, rows 6-8):
+  - VA at row 6, column 16
+  - BVA at row 7, column 16  
+  - NVA at row 8, column 16
+- Extract study-specific codes from the correct column block (rows 13+):
+  - Code column = studyColumnOffset + 1
+  - Value column = studyColumnOffset + 2
+- Calculate WORK and STUDY automatically:
+  - WORK = sum of active codes (AS, PS, TR, AD, MW, TL for Supervision; AS, PS, SK, MK, AD, CO, TL for Sales)
+  - STUDY = WORK + AV + BR
+
+**Result**: AI Import now correctly displays all numeric values from the CHARTS sheet!
+
+### 2026-01-06
 
 ### ✅ Major Improvements Completed
 
