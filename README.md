@@ -68,11 +68,9 @@ Fixed missing sidebar container causing filters to appear on the right side:
 
 **Result**: AI Import now correctly displays all numeric values from the CHARTS sheet!
 
-**Important Note**: AI Import requires OpenAI API configuration. If you see "Failed to analyze file with AI" errors:
-1. Go to GenSpark's **API Keys** tab
-2. Generate a new API key  
-3. Click **"Inject"** to configure the sandbox environment
-4. The AI Import feature will then work to suggest Region, Country, Industry, and Workstream values
+**Important Note**: AI Import requires OpenAI API configuration.
+
+✅ **API Key Configured**: OpenAI API key is now set in `.dev.vars` and loaded by Wrangler dev server. The AI Import feature should now work to automatically suggest Region, Country, Industry, and Workstream values based on file analysis.
 
 ### 2026-01-06
 
