@@ -123,6 +123,12 @@ export function renderAppPage(username: string, role: string) {
         </div>
     </div>
 
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2 class="text-xl font-bold mb-6">Filters</h2>
+        
+        <div class="mb-6">
+            <div class="mb-3">
                 <label class="block text-sm font-medium mb-1">Study Type</label>
                 <select id="filterType" class="w-full p-2 border rounded text-sm">
                     <!-- Populated dynamically -->
