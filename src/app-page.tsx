@@ -167,15 +167,6 @@ export function renderAppPage(username: string, role: string) {
                 <i class="fas fa-filter mr-2"></i>Apply Filters
             </button>
         </div>
-        
-        <hr class="my-4">
-        
-        <div class="mb-6">
-            <h3 class="font-semibold mb-3">Actions</h3>
-            <button onclick="downloadTemplate()" class="w-full bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm mb-2">
-                <i class="fas fa-download mr-1"></i> Download Template
-            </button>
-        </div>
     </div>
 
     <div class="main-content">
