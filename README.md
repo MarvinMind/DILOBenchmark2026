@@ -29,6 +29,22 @@
 
 ## Recent Updates
 
+### 2026-01-07: Client Naming & Box Plot Enhancements 📊
+
+**Update 4: Client Name Prompt & Box Plot Individual Points**
+
+Added client/project naming and enhanced box-and-whisker plots:
+- **Client Name Prompt**: When clicking "Compare to Benchmarks" (in both Data Entry and AI Import), users are prompted to enter a client/project name
+- **Dynamic Chart Titles**: Client name now appears in all chart titles instead of generic "Test File"
+- **Box Plot Enhancement**: Individual client DILO observations now appear as red diamond markers overlaid on the benchmark box plots
+- **Better Visualization**: Each client DILO point is visible, showing the distribution of individual observations (e.g., one person doing 6 hours of Active Supervision vs. others doing 20-30 minutes)
+- **Hover Details**: Mouse over individual points to see specific values for that DILO observation
+
+**Example Use Case**: Upload multiple DILOs for "Acme Corp", compare to benchmarks, and see:
+- Box plots showing benchmark distribution (0-4 hours for Active Supervision)
+- Red diamonds showing each individual Acme Corp DILO observation
+- Average might be 1 hour, but clearly see outliers (one person at 6 hours, others at 0.3-0.5 hours)
+
 ### 2026-01-07: Data Entry & UI Fixes 📊
 
 **Update 3: Data Entry Table - All 25 Columns**
