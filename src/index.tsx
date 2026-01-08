@@ -242,7 +242,7 @@ IMPORTANT: Use the EXACT spelling and capitalization from the lists above. Confi
       console.error('OpenAI API error:', errorText);
       return c.json({ 
         success: false, 
-        message: 'Failed to analyze data with AI. Please check API key and try again.' 
+        message: `Failed to analyze data with AI: ${errorText.substring(0, 200)}` 
       }, 500);
     }
     
