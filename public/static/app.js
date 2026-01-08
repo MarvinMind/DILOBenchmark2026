@@ -701,7 +701,7 @@ function updateWorkView() {
                         </div>
                     </div>
                     <div class="chart-card">
-                        <h4 class="chart-title">Test File</h4>
+                        <h4 class="chart-title">${clientName}</h4>
                         <div class="pie-chart-container">
                             <canvas id="workClientChart"></canvas>
                         </div>
