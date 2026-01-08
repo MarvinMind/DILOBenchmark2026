@@ -658,7 +658,7 @@ function updateWorkView() {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
+                    <h4 class="chart-title">${clientName}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="workClientChart"></canvas>
                     </div>
@@ -766,7 +766,7 @@ function updateVaNvaView() {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
+                    <h4 class="chart-title">${clientName}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="vaNvaClientChart"></canvas>
                     </div>
@@ -809,7 +809,7 @@ function updateVaNvaView() {
                         </div>
                     </div>
                     <div class="chart-card">
-                        <h4 class="chart-title">Test File</h4>
+                        <h4 class="chart-title">${clientName}</h4>
                         <div class="pie-chart-container">
                             <canvas id="vaNvaClientChart"></canvas>
                         </div>
@@ -873,7 +873,7 @@ function updateProcessView() {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
+                    <h4 class="chart-title">${clientName}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processClientChart"></canvas>
                     </div>
@@ -916,7 +916,7 @@ function updateProcessView() {
                         </div>
                     </div>
                     <div class="chart-card">
-                        <h4 class="chart-title">Test File</h4>
+                        <h4 class="chart-title">${clientName}</h4>
                         <div class="pie-chart-container">
                             <canvas id="processClientChart"></canvas>
                         </div>
