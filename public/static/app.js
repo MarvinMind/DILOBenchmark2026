@@ -3,6 +3,17 @@ let benchmarkData = null;
 let clientData = null;
 let pendingClientData = null;  // Pending data for comparison before saving
 let bestPracticeData = null;
+let clientName = 'Test File';  // Default client name for charts
+
+// Helper function to update all client chart titles
+function updateClientChartTitles() {
+    const titles = ['workClientTitle', 'vaNvaClientTitle', 'processClientTitle'];
+    titles.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = clientName;
+    });
+}
+
 let filterOptions = {
     types: [],
     regions: [],
@@ -539,18 +550,27 @@ function createBoxPlot(containerId, data, clientData, columns, colors, labels) {
         columns.forEach((col, idx) => {
             const values = clientData.map(row => row[col]).filter(v => v != null && v > 0);
             if (values.length > 0) {
+                // Add scatter points overlaid on the box plot
+                // Use the category name as x-axis to align with box plots
+                const categoryName = labels[col] || col;
                 traces.push({
                     y: values,
-                    name: 'Client - ' + (labels[col] || col),
+                    x: values.map(() => categoryName),
+                    name: clientName + ' - Individual',
                     type: 'scatter',
                     mode: 'markers',
                     marker: { 
                         color: 'red', 
-                        size: 10,
-                        symbol: 'circle'
+                        size: 8,
+                        symbol: 'diamond',
+                        line: {
+                            color: 'darkred',
+                            width: 1
+                        }
                     },
-                    x: values.map(() => idx),
-                    showlegend: false
+                    hovertemplate: clientName + '<br>' + categoryName + ': %{y:.2f} hours<extra></extra>',
+                    legendgroup: 'client',
+                    showlegend: idx === 0  // Only show in legend once
                 });
             }
         });
@@ -1276,6 +1296,14 @@ function compareClientData() {
         return;
     }
     
+    // Prompt for client name
+    const name = prompt('Enter a name for this client/project (will appear on charts):', clientName);
+    if (name === null) {
+        return; // User cancelled
+    }
+    clientName = name.trim() || 'Test File';
+    updateClientChartTitles();
+    
     // Store in pending data
     pendingClientData = data;
     
@@ -1288,7 +1316,7 @@ function compareClientData() {
     // Update info banner
     updatePendingInfo();
     
-    alert(`${data.length} observation(s) loaded for comparison. Review the charts, then click "Save to Database" to permanently add this data.`);
+    alert(`${data.length} observation(s) for "${clientName}" loaded for comparison. Review the charts, then click "Save to Database" to permanently add this data.`);
 }
 
 // Update the pending data info banner
@@ -1780,6 +1808,14 @@ function compareImportedData() {
         return;
     }
     
+    // Prompt for client name
+    const name = prompt('Enter a name for this client/project (will appear on charts):', clientName);
+    if (name === null) {
+        return; // User cancelled
+    }
+    clientName = name.trim() || 'Test File';
+    updateClientChartTitles();
+    
     // Set imported DILOs as client data for comparison
     clientData = importedDilos.map(dilo => ({
         TYPE: dilo.TYPE,
@@ -1809,7 +1845,7 @@ function compareImportedData() {
     // Switch to Work Category tab
     showTab('work');
     
-    alert(`${importedDilos.length} DILO(s) loaded for comparison. Charts now show imported data vs benchmarks.`);
+    alert(`${importedDilos.length} DILO(s) for "${clientName}" loaded for comparison. Charts now show imported data vs benchmarks.`);
 }
 
 // Append imported data to database (benchmarks)

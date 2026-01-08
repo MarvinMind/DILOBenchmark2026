@@ -224,7 +224,7 @@ export function renderAppPage(username: string, role: string) {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
+                    <h4 class="chart-title" id="workClientTitle">Test File</h4>
                     <div class="stacked-bar-container">
                         <canvas id="workClientChart"></canvas>
                     </div>
@@ -261,7 +261,7 @@ export function renderAppPage(username: string, role: string) {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
+                    <h4 class="chart-title" id="vaNvaClientTitle">Test File</h4>
                     <div class="stacked-bar-container">
                         <canvas id="vaNvaClientChart"></canvas>
                     </div>
@@ -298,7 +298,7 @@ export function renderAppPage(username: string, role: string) {
                 </div>
                 
                 <div class="chart-card mb-6">
-                    <h4 class="chart-title">Test File</h4>
+                    <h4 class="chart-title" id="processClientTitle">Test File</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processClientChart"></canvas>
                     </div>
