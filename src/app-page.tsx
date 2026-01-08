@@ -88,11 +88,39 @@ export function renderAppPage(username: string, role: string) {
             padding: 20px;
             overflow-y: auto;
             border-right: 1px solid #ddd;
+            transition: transform 0.3s ease;
+        }
+        .sidebar.collapsed {
+            transform: translateX(-320px);
+        }
+        .sidebar-toggle {
+            position: fixed;
+            left: 320px;
+            top: 80px;
+            z-index: 1001;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 0 8px 8px 0;
+            padding: 12px 8px;
+            cursor: pointer;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+            transition: left 0.3s ease;
+        }
+        .sidebar-toggle:hover {
+            background: #2563eb;
+        }
+        .sidebar-toggle.collapsed {
+            left: 0;
         }
         .main-content {
             margin-left: 340px;
             margin-top: 72px;
             padding: 20px;
+            transition: margin-left 0.3s ease;
+        }
+        .main-content.expanded {
+            margin-left: 20px;
         }
         .stacked-bar-container { height: 180px; margin-bottom: 30px; position: relative; }
         .stacked-bar-container canvas { width: 100% !important; height: 100% !important; }
@@ -169,7 +197,12 @@ export function renderAppPage(username: string, role: string) {
         </div>
     </div>
 
-    <div class="main-content">
+    <!-- Sidebar Toggle Button -->
+    <button id="sidebarToggle" class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle Filters">
+        <i class="fas fa-chevron-left"></i>
+    </button>
+
+    <div class="main-content" id="mainContent">
         <h1 class="text-3xl font-bold mb-6">DILO Benchmark Analysis</h1>
         
         <div class="mb-4 border-b">

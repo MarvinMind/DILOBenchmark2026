@@ -5,6 +5,25 @@ let pendingClientData = null;  // Pending data for comparison before saving
 let bestPracticeData = null;
 let clientName = 'Test File';  // Default client name for charts
 
+// Sidebar toggle functionality
+function toggleSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    const mainContent = document.getElementById('mainContent');
+    const toggleBtn = document.getElementById('sidebarToggle');
+    const icon = toggleBtn.querySelector('i');
+    
+    sidebar.classList.toggle('collapsed');
+    mainContent.classList.toggle('expanded');
+    toggleBtn.classList.toggle('collapsed');
+    
+    // Change icon direction
+    if (sidebar.classList.contains('collapsed')) {
+        icon.className = 'fas fa-chevron-right';
+    } else {
+        icon.className = 'fas fa-chevron-left';
+    }
+}
+
 // Helper function to update all client chart titles
 function updateClientChartTitles() {
     const titles = ['workClientTitle', 'vaNvaClientTitle', 'processClientTitle'];
