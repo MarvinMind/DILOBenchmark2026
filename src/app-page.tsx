@@ -272,6 +272,9 @@ export function renderAppPage(username: string, role: string) {
                 <button onclick="showTab('process')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="process">
                     Process Studies
                 </button>
+                <button onclick="showTab('advanced')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="advanced">
+                    <i class="fas fa-chart-line mr-2"></i>Advanced Charts
+                </button>
                 <button onclick="showTab('entry')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="entry">
                     <i class="fas fa-keyboard mr-2"></i>Data Entry
                 </button>
@@ -390,6 +393,32 @@ export function renderAppPage(username: string, role: string) {
                         <canvas id="processBestPracticeChart"></canvas>
                     </div>
                 </div>
+            </div>
+        </div>
+        
+        <!-- Advanced Charts Tab -->
+        <div id="advancedTab" class="tab-content">
+            <h3 class="text-2xl font-semibold mb-6">Advanced Visualizations</h3>
+            
+            <!-- Spider/Radar Chart -->
+            <div class="form-section mb-6">
+                <h4 class="text-xl font-semibold mb-4">Spider Chart - Multi-Metric Comparison</h4>
+                <p class="text-sm text-gray-600 mb-4">Compare multiple work categories simultaneously in a radial format</p>
+                <div id="spiderChartContainer" style="height: 500px;"></div>
+            </div>
+            
+            <!-- Country Heatmap -->
+            <div class="form-section mb-6">
+                <h4 class="text-xl font-semibold mb-4">Heatmap - DILO Concentration by Country</h4>
+                <p class="text-sm text-gray-600 mb-4">Shows the number of DILO studies conducted in each country</p>
+                <div id="countryHeatmapContainer" style="height: 500px;"></div>
+            </div>
+            
+            <!-- Industry Heatmap -->
+            <div class="form-section mb-6">
+                <h4 class="text-xl font-semibold mb-4">Heatmap - DILO Concentration by Industry</h4>
+                <p class="text-sm text-gray-600 mb-4">Shows the number of DILO studies conducted in each industry</p>
+                <div id="industryHeatmapContainer" style="height: 500px;"></div>
             </div>
         </div>
         

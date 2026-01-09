@@ -731,6 +731,7 @@ function initializeCharts() {
     updateWorkView();
     updateVaNvaView();
     updateProcessView();
+    updateAdvancedCharts();
 }
 
 // Apply filters and refresh data
@@ -2113,4 +2114,152 @@ function clearImportedData() {
         document.getElementById('aiImportFile').value = '';
         alert('Imported data cleared.');
     }
+}
+
+// Advanced Charts - Spider Chart and Heatmaps
+function updateAdvancedCharts() {
+    renderSpiderChart();
+    renderCountryHeatmap();
+    renderIndustryHeatmap();
+}
+
+function renderSpiderChart() {
+    const filtered = filterData(benchmarkData).filter(row => row.TYPE !== 'Process');
+    
+    // Determine study type from filters
+    const studyType = currentFilters.type.includes('Sales') ? 'Sales' : 'Supervision';
+    const config = getWorkCategoryConfig(studyType);
+    const columns = config.columns;
+    const labels = config.labels;
+    
+    // Calculate benchmark averages
+    const benchAvg = calculateAverages(filtered, columns);
+    
+    // Benchmark trace
+    const benchmarkTrace = {
+        type: 'scatterpolar',
+        r: columns.map(col => benchAvg[col] || 0),
+        theta: columns.map(col => labels[col] || col),
+        fill: 'toself',
+        name: 'Benchmark Average',
+        line: { color: '#3b82f6' },
+        fillcolor: 'rgba(59, 130, 246, 0.2)'
+    };
+    
+    const traces = [benchmarkTrace];
+    
+    // Add client data if available
+    if (clientData && clientData.length > 0) {
+        const clientFiltered = filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process');
+        const clientAvg = calculateAverages(clientFiltered, columns);
+        
+        const clientTrace = {
+            type: 'scatterpolar',
+            r: columns.map(col => clientAvg[col] || 0),
+            theta: columns.map(col => labels[col] || col),
+            fill: 'toself',
+            name: clientName,
+            line: { color: '#ef4444' },
+            fillcolor: 'rgba(239, 68, 68, 0.2)'
+        };
+        
+        traces.push(clientTrace);
+    }
+    
+    const layout = {
+        title: 'Work Category Comparison - Spider Chart',
+        polar: {
+            radialaxis: {
+                visible: true,
+                range: [0, Math.max(...traces.flatMap(t => t.r)) * 1.2]
+            }
+        },
+        showlegend: true,
+        legend: { x: 0.8, y: 1 }
+    };
+    
+    Plotly.newPlot('spiderChartContainer', traces, layout, { responsive: true });
+}
+
+function renderCountryHeatmap() {
+    const filtered = filterData(benchmarkData);
+    
+    // Count DILOs by country
+    const countryCounts = {};
+    filtered.forEach(row => {
+        const country = row.COUNTRY || 'Unknown';
+        countryCounts[country] = (countryCounts[country] || 0) + 1;
+    });
+    
+    // Sort by count
+    const sortedCountries = Object.entries(countryCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 20); // Top 20 countries
+    
+    const trace = {
+        type: 'bar',
+        x: sortedCountries.map(c => c[0]),
+        y: sortedCountries.map(c => c[1]),
+        marker: {
+            color: sortedCountries.map(c => c[1]),
+            colorscale: 'Blues',
+            showscale: true,
+            colorbar: {
+                title: 'DILO Count'
+            }
+        },
+        text: sortedCountries.map(c => c[1]),
+        textposition: 'outside'
+    };
+    
+    const layout = {
+        title: 'DILO Distribution by Country (Top 20)',
+        xaxis: { title: 'Country', tickangle: -45 },
+        yaxis: { title: 'Number of DILOs' },
+        height: 500,
+        margin: { b: 120 }
+    };
+    
+    Plotly.newPlot('countryHeatmapContainer', [trace], layout, { responsive: true });
+}
+
+function renderIndustryHeatmap() {
+    const filtered = filterData(benchmarkData);
+    
+    // Count DILOs by industry
+    const industryCounts = {};
+    filtered.forEach(row => {
+        const industry = row['INDUSTRY 1'] || 'Unknown';
+        industryCounts[industry] = (industryCounts[industry] || 0) + 1;
+    });
+    
+    // Sort by count
+    const sortedIndustries = Object.entries(industryCounts)
+        .sort((a, b) => b[1] - a[1]);
+    
+    const trace = {
+        type: 'bar',
+        x: sortedIndustries.map(i => i[0]),
+        y: sortedIndustries.map(i => i[1]),
+        marker: {
+            color: sortedIndustries.map(i => i[1]),
+            colorscale: 'Greens',
+            showscale: true,
+            colorbar: {
+                title: 'DILO Count'
+            }
+        },
+        text: sortedIndustries.map(i => i[1]),
+        textposition: 'outside'
+    };
+    
+    const layout = {
+        title: 'DILO Distribution by Industry',
+        xaxis: { title: 'Industry', tickangle: -45 },
+        yaxis: { title: 'Number of DILOs' },
+        height: 500,
+        margin: { b: 150 }
+    };
+    
+    Plotly.newPlot('industryHeatmapContainer', [trace], layout, { responsive: true });
 }
