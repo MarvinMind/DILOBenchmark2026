@@ -1039,10 +1039,13 @@ function updateProcessView() {
         createStackedBarChart('processBenchmarkChart', benchPerc, processColors, {});
         
         if (clientData) {
-            const clientFiltered = filterData(clientData).filter(row => row.TYPE === 'Process');
-            const clientAvg = calculateAverages(clientFiltered, processColumns);
-            const clientPerc = calculatePercentages(clientAvg, processColumns);
-            createStackedBarChart('processClientChart', clientPerc, processColors, {});
+            // For client data, only filter by TYPE (ignore other filters to ensure client data shows)
+            const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
+            if (clientFiltered.length > 0) {
+                const clientAvg = calculateAverages(clientFiltered, processColumns);
+                const clientPerc = calculatePercentages(clientAvg, processColumns);
+                createStackedBarChart('processClientChart', clientPerc, processColors, {});
+            }
         }
         
         const bp = getBestPracticeForFilters();
@@ -1082,9 +1085,12 @@ function updateProcessView() {
         createPieChart('processBenchmarkChart', benchAvg, processColors, {});
         
         if (clientData) {
-            const clientFiltered = filterData(clientData).filter(row => row.TYPE === 'Process');
-            const clientAvg = calculateAverages(clientFiltered, processColumns);
-            createPieChart('processClientChart', clientAvg, processColors, {});
+            // For client data, only filter by TYPE (ignore other filters to ensure client data shows)
+            const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
+            if (clientFiltered.length > 0) {
+                const clientAvg = calculateAverages(clientFiltered, processColumns);
+                createPieChart('processClientChart', clientAvg, processColors, {});
+            }
         }
         
         const bp = getBestPracticeForFilters();
@@ -1098,7 +1104,8 @@ function updateProcessView() {
         if (processChartsDiv) {
             processChartsDiv.innerHTML = '<h3 class="text-xl font-semibold mb-4">Process Studies Box and Whisker Analysis</h3><div id="processBoxPlot" style="height: 500px;"></div>';
             
-            const clientFiltered = clientData ? filterData(clientData).filter(row => row.TYPE === 'Process') : null;
+            // For client data, only filter by TYPE (ignore other filters to ensure client data shows)
+            const clientFiltered = clientData ? clientData.filter(row => row.TYPE === 'Process') : null;
             createBoxPlot('processBoxPlot', filtered, clientFiltered, processColumns, processColors, {});
         }
     }
@@ -2011,44 +2018,118 @@ function displayImportedDilos() {
 function getRegionOptions(selected) {
     const regions = filterOptions.regions || [];
     let html = '<option value="">Select...</option>';
+    
+    // Check if selected value is in the list
+    const isCustom = selected && !regions.includes(selected);
+    
     regions.forEach(region => {
-        html += `<option value="${region}" ${region === selected ? 'selected' : ''}>${region}</option>`;
+        if (region !== 'All') { // Skip 'All' option
+            html += `<option value="${region}" ${region === selected ? 'selected' : ''}>${region}</option>`;
+        }
     });
+    
+    // Add custom value if it doesn't exist in the list
+    if (isCustom) {
+        html += `<option value="${selected}" selected>${selected} (Custom)</option>`;
+    }
+    
+    html += '<option value="__CUSTOM__">+ Add Custom Region...</option>';
     return html;
 }
 
 function getCountryOptions(selected) {
     const countries = filterOptions.countries || [];
     let html = '<option value="">Select...</option>';
+    
+    // Check if selected value is in the list
+    const isCustom = selected && !countries.includes(selected);
+    
     countries.forEach(country => {
-        html += `<option value="${country}" ${country === selected ? 'selected' : ''}>${country}</option>`;
+        if (country !== 'All') { // Skip 'All' option
+            html += `<option value="${country}" ${country === selected ? 'selected' : ''}>${country}</option>`;
+        }
     });
+    
+    // Add custom value if it doesn't exist in the list
+    if (isCustom) {
+        html += `<option value="${selected}" selected>${selected} (Custom)</option>`;
+    }
+    
+    html += '<option value="__CUSTOM__">+ Add Custom Country...</option>';
     return html;
 }
 
 function getStreamOptions(selected) {
     const streams = filterOptions.streams || [];
     let html = '<option value="">Select...</option>';
+    
+    // Check if selected value is in the list
+    const isCustom = selected && !streams.includes(selected);
+    
     streams.forEach(stream => {
-        html += `<option value="${stream}" ${stream === selected ? 'selected' : ''}>${stream}</option>`;
+        if (stream !== 'All') { // Skip 'All' option
+            html += `<option value="${stream}" ${stream === selected ? 'selected' : ''}>${stream}</option>`;
+        }
     });
+    
+    // Add custom value if it doesn't exist in the list
+    if (isCustom) {
+        html += `<option value="${selected}" selected>${selected} (Custom)</option>`;
+    }
+    
+    html += '<option value="__CUSTOM__">+ Add Custom Workstream...</option>';
     return html;
 }
 
 function getIndustryOptions(selected) {
     const industries = filterOptions.industries || [];
     let html = '<option value="">Select...</option>';
+    
+    // Check if selected value is in the list
+    const isCustom = selected && !industries.includes(selected);
+    
     industries.forEach(industry => {
-        html += `<option value="${industry}" ${industry === selected ? 'selected' : ''}>${industry}</option>`;
+        if (industry !== 'All') { // Skip 'All' option
+            html += `<option value="${industry}" ${industry === selected ? 'selected' : ''}>${industry}</option>`;
+        }
     });
+    
+    // Add custom value if it doesn't exist in the list
+    if (isCustom) {
+        html += `<option value="${selected}" selected>${selected} (Custom)</option>`;
+    }
+    
+    html += '<option value="__CUSTOM__">+ Add Custom Industry...</option>';
     return html;
 }
 
 // Update imported DILO field
 function updateImportedDilo(index, field, value) {
-    if (importedDilos[index]) {
-        importedDilos[index][field] = value;
+    if (!importedDilos[index]) return;
+    
+    // Handle custom value entry
+    if (value === '__CUSTOM__') {
+        let promptText = '';
+        let customValue = '';
+        
+        if (field === 'REGION') {
+            customValue = prompt('Enter custom region name:', '');
+        } else if (field === 'COUNTRY') {
+            customValue = prompt('Enter custom country name:', '');
+        } else if (field === 'STREAM') {
+            customValue = prompt('Enter custom workstream name:', '');
+        } else if (field === 'INDUSTRY 1') {
+            customValue = prompt('Enter custom industry name:', '');
+        }
+        
+        if (customValue && customValue.trim()) {
+            importedDilos[index][field] = customValue.trim();
+            displayImportResults(); // Refresh the table to show the new value
+        }
+        return;
     }
+    
+    importedDilos[index][field] = value;
 }
 
 // Delete imported DILO
