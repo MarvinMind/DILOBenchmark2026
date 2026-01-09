@@ -243,6 +243,8 @@ function populateFilters() {
             option.textContent = opt;
             select.appendChild(option);
         });
+        // Default to 'All' (first option)
+        select.value = 'All';
     };
     
     populateSelect('filterType', filterOptions.types);
@@ -1413,6 +1415,38 @@ function generateAIAnalysis() {
 // Global variable to store imported DILOs (editable)
 let importedDilos = [];
 
+// Helper function to extract date from filename
+function extractDateFromFilename(filename) {
+    // Try various date formats in filename
+    const patterns = [
+        /(\d{4})(\d{2})(\d{2})/,           // YYYYMMDD
+        /(\d{4})-(\d{2})-(\d{2})/,          // YYYY-MM-DD
+        /(\d{2})-(\d{2})-(\d{4})/,          // DD-MM-YYYY
+        /(\d{2})\/(\d{2})\/(\d{4})/,        // DD/MM/YYYY
+        /(\d{4})\/(\d{2})\/(\d{2})/         // YYYY/MM/DD
+    ];
+    
+    for (const pattern of patterns) {
+        const match = filename.match(pattern);
+        if (match) {
+            if (match[0].length === 8 && !match[0].includes('-')) {
+                // YYYYMMDD format
+                const year = match[1];
+                const month = match[2];
+                const day = match[3];
+                return `${year}-${month}-${day}`;
+            } else if (pattern.source.includes('\\d{4}.*\\d{2}.*\\d{2}')) {
+                // YYYY-MM-DD or YYYY/MM/DD
+                return `${match[1]}-${match[2]}-${match[3]}`;
+            } else {
+                // DD-MM-YYYY or DD/MM/YYYY - convert to YYYY-MM-DD
+                return `${match[3]}-${match[2]}-${match[1]}`;
+            }
+        }
+    }
+    return null;
+}
+
 // Process AI Import - reads from CHARTS sheet
 async function processAIImport() {
     const fileInput = document.getElementById('aiImportFile');
@@ -1460,7 +1494,23 @@ async function processAIImport() {
             
             // Extract metadata from DILO sheet
             const studyType = diloSheet['I2'] ? diloSheet['I2'].v : 'Supervision';
-            const dateValue = diloSheet['H3'] ? diloSheet['H3'].v : new Date().toISOString().split('T')[0];
+            
+            // Extract date: Try filename first, then H3 cell, then file last modified date
+            let dateValue = extractDateFromFilename(file.name);
+            if (!dateValue && diloSheet['H3']) {
+                const h3Value = diloSheet['H3'].v;
+                if (typeof h3Value === 'number') {
+                    // Excel serial date number
+                    const excelDate = XLSX.SSF.parse_date_code(h3Value);
+                    dateValue = `${excelDate.y}-${String(excelDate.m).padStart(2, '0')}-${String(excelDate.d).padStart(2, '0')}`;
+                } else {
+                    dateValue = h3Value;
+                }
+            }
+            if (!dateValue) {
+                // Fall back to file last modified date
+                dateValue = new Date(file.lastModified).toISOString().split('T')[0];
+            }
             
             // Extract sample observations for AI context
             const sampleObservations = [];
@@ -1640,7 +1690,7 @@ async function processAIImport() {
                     STREAM: aiSuggestions.workstream,
                     'INDUSTRY 1': aiSuggestions.industry,
                     'INDUSTRY 2': '',
-                    PATH: '',
+                    PATH: file.name,  // Set to filename, user can edit manually
                     VA: totals.VA.toFixed(2),
                     NVA: totals.NVA.toFixed(2),
                     AS: totals.AS.toFixed(2),
