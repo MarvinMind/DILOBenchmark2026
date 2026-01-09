@@ -217,6 +217,40 @@ export function renderAppPage(username: string, role: string) {
                 <i class="fas fa-filter mr-2"></i>Apply Filters
             </button>
         </div>
+        
+        <hr class="my-6">
+        
+        <!-- Client Search Section -->
+        <div class="mb-6">
+            <h3 class="font-semibold mb-3">Search Clients</h3>
+            <p class="text-xs text-gray-600 mb-3">Search for specific clients in the benchmark database by name</p>
+            
+            <div class="mb-3">
+                <input 
+                    type="text" 
+                    id="clientSearchInput" 
+                    placeholder="Enter client name..." 
+                    class="w-full p-2 border rounded text-sm"
+                    onkeyup="searchClients()"
+                />
+            </div>
+            
+            <div id="clientSearchResults" class="hidden mb-3">
+                <div class="text-xs text-gray-600 mb-2" id="searchResultsCount"></div>
+                <div id="clientSearchList" class="filter-checkbox-container" style="max-height: 200px;">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+            
+            <div class="flex gap-2">
+                <button onclick="loadSelectedClients()" class="flex-1 bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm">
+                    <i class="fas fa-check mr-1"></i>Load Selected
+                </button>
+                <button onclick="clearClientSearch()" class="flex-1 bg-gray-500 text-white p-2 rounded hover:bg-gray-600 text-sm">
+                    <i class="fas fa-times mr-1"></i>Clear
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Sidebar Toggle Button -->

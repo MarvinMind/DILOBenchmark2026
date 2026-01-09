@@ -24,6 +24,95 @@ function toggleSidebar() {
     }
 }
 
+// Client search functionality
+let clientSearchResults = [];
+
+function searchClients() {
+    const searchInput = document.getElementById('clientSearchInput');
+    const searchTerm = searchInput.value.trim().toLowerCase();
+    const resultsDiv = document.getElementById('clientSearchResults');
+    const resultsList = document.getElementById('clientSearchList');
+    const resultsCount = document.getElementById('searchResultsCount');
+    
+    if (searchTerm.length < 2) {
+        resultsDiv.classList.add('hidden');
+        return;
+    }
+    
+    // Search in PATH column of benchmark data
+    clientSearchResults = benchmarkData.filter(row => {
+        const path = (row.PATH || '').toLowerCase();
+        return path.includes(searchTerm);
+    });
+    
+    // Group by PATH and show unique clients
+    const uniquePaths = [...new Set(clientSearchResults.map(r => r.PATH))];
+    
+    resultsCount.textContent = `Found ${uniquePaths.length} client(s) matching "${searchTerm}" (${clientSearchResults.length} DILOs)`;
+    
+    resultsList.innerHTML = '';
+    uniquePaths.forEach((path, index) => {
+        const dilosForPath = clientSearchResults.filter(r => r.PATH === path);
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'filter-checkbox-item';
+        
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.id = `clientSearch_${index}`;
+        checkbox.value = path;
+        
+        const label = document.createElement('label');
+        label.htmlFor = `clientSearch_${index}`;
+        label.textContent = `${path} (${dilosForPath.length} DILOs)`;
+        label.style.fontSize = '11px';
+        
+        itemDiv.appendChild(checkbox);
+        itemDiv.appendChild(label);
+        resultsList.appendChild(itemDiv);
+    });
+    
+    resultsDiv.classList.remove('hidden');
+}
+
+function loadSelectedClients() {
+    const resultsList = document.getElementById('clientSearchList');
+    const checkedBoxes = resultsList.querySelectorAll('input[type="checkbox"]:checked');
+    
+    if (checkedBoxes.length === 0) {
+        alert('Please select at least one client to load');
+        return;
+    }
+    
+    const selectedPaths = Array.from(checkedBoxes).map(cb => cb.value);
+    
+    // Load all DILOs for selected paths
+    const selectedDilos = benchmarkData.filter(row => selectedPaths.includes(row.PATH));
+    
+    // Prompt for client name
+    const name = prompt(`Enter a name for this comparison (${selectedDilos.length} DILOs from ${selectedPaths.length} client(s)):`, selectedPaths[0]);
+    if (name === null) {
+        return; // User cancelled
+    }
+    clientName = name.trim() || selectedPaths[0];
+    
+    // Set as client data
+    clientData = selectedDilos;
+    
+    // Update charts
+    initializeCharts();
+    
+    // Switch to work tab
+    showTab('work');
+    
+    alert(`Loaded ${selectedDilos.length} DILOs for "${clientName}" comparison`);
+}
+
+function clearClientSearch() {
+    document.getElementById('clientSearchInput').value = '';
+    document.getElementById('clientSearchResults').classList.add('hidden');
+    clientSearchResults = [];
+}
+
 // Helper function to update all client chart titles
 function updateClientChartTitles() {
     const titles = ['workClientTitle', 'vaNvaClientTitle', 'processClientTitle'];
