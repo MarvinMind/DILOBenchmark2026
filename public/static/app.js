@@ -1039,13 +1039,24 @@ function updateProcessView() {
         createStackedBarChart('processBenchmarkChart', benchPerc, processColors, {});
         
         if (clientData) {
+            console.log('Process View - Client Data:', clientData.length, 'records');
             // For client data, only filter by TYPE (ignore other filters to ensure client data shows)
             const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
+            console.log('Process View - Filtered client data:', clientFiltered.length, 'Process records');
+            console.log('Sample client data:', clientFiltered.slice(0, 2));
+            
             if (clientFiltered.length > 0) {
                 const clientAvg = calculateAverages(clientFiltered, processColumns);
+                console.log('Process View - Client averages:', clientAvg);
                 const clientPerc = calculatePercentages(clientAvg, processColumns);
+                console.log('Process View - Client percentages:', clientPerc);
                 createStackedBarChart('processClientChart', clientPerc, processColors, {});
+            } else {
+                console.warn('No Process type records found in client data!');
+                console.log('Available types:', [...new Set(clientData.map(r => r.TYPE))]);
             }
+        } else {
+            console.log('No client data available');
         }
         
         const bp = getBestPracticeForFilters();
