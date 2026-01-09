@@ -1010,38 +1010,24 @@ function updateProcessView() {
         const filterDesc = getFilterDescription();
         const processChartsDiv = document.getElementById('processCharts');
         if (processChartsDiv) {
-            // Build HTML with only the charts we have data for
-            let html = `<h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>`;
-            
-            // Always show benchmark
-            html += `
+            // Always create HTML for all three charts
+            processChartsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
+                
                 <div class="chart-card mb-6">
                     <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processBenchmarkChart"></canvas>
                     </div>
                 </div>
-            `;
-            
-            // Check if we have client data with Process records
-            let hasClientData = false;
-            if (clientData) {
-                const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
-                if (clientFiltered.length > 0) {
-                    hasClientData = true;
-                    html += `
-                        <div class="chart-card mb-6">
-                            <h4 class="chart-title" id="processClientTitle">${clientName}</h4>
-                            <div class="stacked-bar-container">
-                                <canvas id="processClientChart"></canvas>
-                            </div>
-                        </div>
-                    `;
-                }
-            }
-            
-            // Always show best practice
-            html += `
+                
+                <div class="chart-card mb-6">
+                    <h4 class="chart-title" id="processClientTitle">${clientName}</h4>
+                    <div class="stacked-bar-container">
+                        <canvas id="processClientChart"></canvas>
+                    </div>
+                </div>
+                
                 <div class="chart-card mb-6">
                     <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
@@ -1049,8 +1035,6 @@ function updateProcessView() {
                     </div>
                 </div>
             `;
-            
-            processChartsDiv.innerHTML = html;
         }
         
         // Draw benchmark chart
@@ -1058,12 +1042,25 @@ function updateProcessView() {
         
         // Draw client chart if data exists
         if (clientData) {
-            const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
+            console.log('Process View - clientData exists:', clientData.length, 'records');
+            console.log('Sample clientData:', clientData.slice(0, 2));
+            const clientFiltered = clientData.filter(row => {
+                console.log('Checking row TYPE:', row.TYPE, 'against "Process"');
+                return row.TYPE === 'Process';
+            });
+            console.log('Filtered Process records:', clientFiltered.length);
+            
             if (clientFiltered.length > 0) {
                 const clientAvg = calculateAverages(clientFiltered, processColumns);
+                console.log('Process client averages:', clientAvg);
                 const clientPerc = calculatePercentages(clientAvg, processColumns);
+                console.log('Process client percentages:', clientPerc);
                 createStackedBarChart('processClientChart', clientPerc, processColors, {});
+            } else {
+                console.warn('No Process records found! Available TYPEs:', [...new Set(clientData.map(r => r.TYPE))]);
             }
+        } else {
+            console.log('No clientData available for Process View');
         }
         
         // Draw best practice chart
@@ -1076,46 +1073,30 @@ function updateProcessView() {
         const filterDesc = getFilterDescription();
         const processChartsDiv = document.getElementById('processCharts');
         if (processChartsDiv) {
-            // Build HTML with only the charts we have data for
-            let html = `<h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3><div class="chart-grid">`;
-            
-            // Always show benchmark
-            html += `
-                <div class="chart-card">
-                    <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
-                    <div class="pie-chart-container">
-                        <canvas id="processBenchmarkChart"></canvas>
-                    </div>
-                </div>
-            `;
-            
-            // Check if we have client data with Process records
-            if (clientData) {
-                const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
-                if (clientFiltered.length > 0) {
-                    html += `
-                        <div class="chart-card">
-                            <h4 class="chart-title" id="processClientTitle">${clientName}</h4>
-                            <div class="pie-chart-container">
-                                <canvas id="processClientChart"></canvas>
-                            </div>
+            // Always create HTML for all three charts
+            processChartsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="processBenchmarkChart"></canvas>
                         </div>
-                    `;
-                }
-            }
-            
-            // Always show best practice
-            html += `
-                <div class="chart-card">
-                    <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
-                    <div class="pie-chart-container">
-                        <canvas id="processBestPracticeChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title" id="processClientTitle">${clientName}</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="processClientChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
+                        <div class="pie-chart-container">
+                            <canvas id="processBestPracticeChart"></canvas>
+                        </div>
                     </div>
                 </div>
             `;
-            
-            html += `</div>`;
-            processChartsDiv.innerHTML = html;
         }
         
         // Draw benchmark chart
