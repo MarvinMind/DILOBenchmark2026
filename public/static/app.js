@@ -1010,23 +1010,38 @@ function updateProcessView() {
         const filterDesc = getFilterDescription();
         const processChartsDiv = document.getElementById('processCharts');
         if (processChartsDiv) {
-            processChartsDiv.innerHTML = `
-                <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
-                
+            // Build HTML with only the charts we have data for
+            let html = `<h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>`;
+            
+            // Always show benchmark
+            html += `
                 <div class="chart-card mb-6">
                     <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
                         <canvas id="processBenchmarkChart"></canvas>
                     </div>
                 </div>
-                
-                <div class="chart-card mb-6">
-                    <h4 class="chart-title">${clientName}</h4>
-                    <div class="stacked-bar-container">
-                        <canvas id="processClientChart"></canvas>
-                    </div>
-                </div>
-                
+            `;
+            
+            // Check if we have client data with Process records
+            let hasClientData = false;
+            if (clientData) {
+                const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
+                if (clientFiltered.length > 0) {
+                    hasClientData = true;
+                    html += `
+                        <div class="chart-card mb-6">
+                            <h4 class="chart-title" id="processClientTitle">${clientName}</h4>
+                            <div class="stacked-bar-container">
+                                <canvas id="processClientChart"></canvas>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            
+            // Always show best practice
+            html += `
                 <div class="chart-card mb-6">
                     <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
                     <div class="stacked-bar-container">
@@ -1034,31 +1049,24 @@ function updateProcessView() {
                     </div>
                 </div>
             `;
+            
+            processChartsDiv.innerHTML = html;
         }
         
+        // Draw benchmark chart
         createStackedBarChart('processBenchmarkChart', benchPerc, processColors, {});
         
+        // Draw client chart if data exists
         if (clientData) {
-            console.log('Process View - Client Data:', clientData.length, 'records');
-            // For client data, only filter by TYPE (ignore other filters to ensure client data shows)
             const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
-            console.log('Process View - Filtered client data:', clientFiltered.length, 'Process records');
-            console.log('Sample client data:', clientFiltered.slice(0, 2));
-            
             if (clientFiltered.length > 0) {
                 const clientAvg = calculateAverages(clientFiltered, processColumns);
-                console.log('Process View - Client averages:', clientAvg);
                 const clientPerc = calculatePercentages(clientAvg, processColumns);
-                console.log('Process View - Client percentages:', clientPerc);
                 createStackedBarChart('processClientChart', clientPerc, processColors, {});
-            } else {
-                console.warn('No Process type records found in client data!');
-                console.log('Available types:', [...new Set(clientData.map(r => r.TYPE))]);
             }
-        } else {
-            console.log('No client data available');
         }
         
+        // Draw best practice chart
         const bp = getBestPracticeForFilters();
         if (bp) {
             const bpPerc = convertBPToPercentages(bp, processColumns);
@@ -1068,35 +1076,53 @@ function updateProcessView() {
         const filterDesc = getFilterDescription();
         const processChartsDiv = document.getElementById('processCharts');
         if (processChartsDiv) {
-            processChartsDiv.innerHTML = `
-                <h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3>
-                <div class="chart-grid">
-                    <div class="chart-card">
-                        <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
-                        <div class="pie-chart-container">
-                            <canvas id="processBenchmarkChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="chart-card">
-                        <h4 class="chart-title">${clientName}</h4>
-                        <div class="pie-chart-container">
-                            <canvas id="processClientChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="chart-card">
-                        <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
-                        <div class="pie-chart-container">
-                            <canvas id="processBestPracticeChart"></canvas>
-                        </div>
+            // Build HTML with only the charts we have data for
+            let html = `<h3 class="text-xl font-semibold mb-6">Process Study Distribution</h3><div class="chart-grid">`;
+            
+            // Always show benchmark
+            html += `
+                <div class="chart-card">
+                    <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
+                    <div class="pie-chart-container">
+                        <canvas id="processBenchmarkChart"></canvas>
                     </div>
                 </div>
             `;
+            
+            // Check if we have client data with Process records
+            if (clientData) {
+                const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
+                if (clientFiltered.length > 0) {
+                    html += `
+                        <div class="chart-card">
+                            <h4 class="chart-title" id="processClientTitle">${clientName}</h4>
+                            <div class="pie-chart-container">
+                                <canvas id="processClientChart"></canvas>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            
+            // Always show best practice
+            html += `
+                <div class="chart-card">
+                    <h4 class="chart-title">Best Practice - ${filterDesc}</h4>
+                    <div class="pie-chart-container">
+                        <canvas id="processBestPracticeChart"></canvas>
+                    </div>
+                </div>
+            `;
+            
+            html += `</div>`;
+            processChartsDiv.innerHTML = html;
         }
         
+        // Draw benchmark chart
         createPieChart('processBenchmarkChart', benchAvg, processColors, {});
         
+        // Draw client chart if data exists
         if (clientData) {
-            // For client data, only filter by TYPE (ignore other filters to ensure client data shows)
             const clientFiltered = clientData.filter(row => row.TYPE === 'Process');
             if (clientFiltered.length > 0) {
                 const clientAvg = calculateAverages(clientFiltered, processColumns);
@@ -1104,6 +1130,7 @@ function updateProcessView() {
             }
         }
         
+        // Draw best practice chart
         const bp = getBestPracticeForFilters();
         if (bp) {
             const bpData = {};
@@ -2135,7 +2162,7 @@ function updateImportedDilo(index, field, value) {
         
         if (customValue && customValue.trim()) {
             importedDilos[index][field] = customValue.trim();
-            displayImportResults(); // Refresh the table to show the new value
+            displayImportedDilos(); // Refresh the table to show the new value
         }
         return;
     }
