@@ -113,6 +113,28 @@ export function renderAppPage(username: string, role: string) {
         .sidebar-toggle.collapsed {
             left: 0;
         }
+        .filter-checkbox-container {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 8px;
+            background: white;
+        }
+        .filter-checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 4px 0;
+            font-size: 13px;
+        }
+        .filter-checkbox-item input[type="checkbox"] {
+            margin-right: 8px;
+            cursor: pointer;
+        }
+        .filter-checkbox-item label {
+            cursor: pointer;
+            flex: 1;
+        }
         .main-content {
             margin-left: 340px;
             margin-top: 72px;
@@ -157,38 +179,38 @@ export function renderAppPage(username: string, role: string) {
         
         <div class="mb-6">
             <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Study Type</label>
-                <select id="filterType" class="w-full p-2 border rounded text-sm">
+                <label class="block text-sm font-medium mb-2">Study Type</label>
+                <div id="filterType" class="filter-checkbox-container">
                     <!-- Populated dynamically -->
-                </select>
+                </div>
             </div>
             
             <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Region</label>
-                <select id="filterRegion" class="w-full p-2 border rounded text-sm">
+                <label class="block text-sm font-medium mb-2">Region</label>
+                <div id="filterRegion" class="filter-checkbox-container">
                     <!-- Populated dynamically -->
-                </select>
+                </div>
             </div>
             
             <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Country</label>
-                <select id="filterCountry" class="w-full p-2 border rounded text-sm">
+                <label class="block text-sm font-medium mb-2">Country</label>
+                <div id="filterCountry" class="filter-checkbox-container">
                     <!-- Populated dynamically -->
-                </select>
+                </div>
             </div>
             
             <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Industry</label>
-                <select id="filterIndustry" class="w-full p-2 border rounded text-sm">
+                <label class="block text-sm font-medium mb-2">Industry</label>
+                <div id="filterIndustry" class="filter-checkbox-container">
                     <!-- Populated dynamically -->
-                </select>
+                </div>
             </div>
             
             <div class="mb-3">
-                <label class="block text-sm font-medium mb-1">Workstream</label>
-                <select id="filterWorkstream" class="w-full p-2 border rounded text-sm">
+                <label class="block text-sm font-medium mb-2">Workstream</label>
+                <div id="filterWorkstream" class="filter-checkbox-container">
                     <!-- Populated dynamically -->
-                </select>
+                </div>
             </div>
             
             <button onclick="applyFilters()" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700 mb-4">

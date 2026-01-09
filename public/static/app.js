@@ -41,11 +41,11 @@ let filterOptions = {
     streams: []
 };
 let currentFilters = {
-    type: 'All',
-    region: 'All',
-    country: 'All',
-    industry: 'All',
-    workstream: 'All'
+    type: ['All'],
+    region: ['All'],
+    country: ['All'],
+    industry: ['All'],
+    workstream: ['All']
 };
 
 // Color schemes - Supervision/Process
@@ -113,24 +113,24 @@ function getWorkCategoryConfig(studyType) {
 function getFilterDescription() {
     const parts = [];
     
-    if (currentFilters.type && currentFilters.type !== 'All') {
-        parts.push(currentFilters.type);
+    if (currentFilters.type && !currentFilters.type.includes('All')) {
+        parts.push(currentFilters.type.join(', '));
     }
     
-    if (currentFilters.region && currentFilters.region !== 'All') {
-        parts.push(currentFilters.region);
+    if (currentFilters.region && !currentFilters.region.includes('All')) {
+        parts.push(currentFilters.region.join(', '));
     }
     
-    if (currentFilters.country && currentFilters.country !== 'All') {
-        parts.push(currentFilters.country);
+    if (currentFilters.country && !currentFilters.country.includes('All')) {
+        parts.push(currentFilters.country.join(', '));
     }
     
-    if (currentFilters.industry && currentFilters.industry !== 'All') {
-        parts.push(currentFilters.industry);
+    if (currentFilters.industry && !currentFilters.industry.includes('All')) {
+        parts.push(currentFilters.industry.join(', '));
     }
     
-    if (currentFilters.workstream && currentFilters.workstream !== 'All') {
-        parts.push(currentFilters.workstream);
+    if (currentFilters.workstream && !currentFilters.workstream.includes('All')) {
+        parts.push(currentFilters.workstream.join(', '));
     }
     
     if (parts.length === 0) {
@@ -232,26 +232,54 @@ async function loadRealBestPracticeData() {
 
 // Populate filter dropdowns with real data
 function populateFilters() {
-    const populateSelect = (id, options) => {
-        const select = document.getElementById(id);
-        if (!select) return;
+    const populateCheckboxes = (id, options) => {
+        const container = document.getElementById(id);
+        if (!container) return;
         
-        select.innerHTML = '';
-        options.forEach(opt => {
-            const option = document.createElement('option');
-            option.value = opt;
-            option.textContent = opt;
-            select.appendChild(option);
+        container.innerHTML = '';
+        options.forEach((opt, index) => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'filter-checkbox-item';
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `${id}_${index}`;
+            checkbox.value = opt;
+            checkbox.checked = (opt === 'All'); // Default 'All' checked
+            
+            const label = document.createElement('label');
+            label.htmlFor = `${id}_${index}`;
+            label.textContent = opt;
+            
+            itemDiv.appendChild(checkbox);
+            itemDiv.appendChild(label);
+            container.appendChild(itemDiv);
+            
+            // If 'All' is selected, uncheck others; if others are selected, uncheck 'All'
+            checkbox.addEventListener('change', () => {
+                const allCheckboxes = container.querySelectorAll('input[type="checkbox"]');
+                if (opt === 'All' && checkbox.checked) {
+                    allCheckboxes.forEach(cb => {
+                        if (cb !== checkbox) cb.checked = false;
+                    });
+                } else if (opt !== 'All' && checkbox.checked) {
+                    allCheckboxes[0].checked = false; // Uncheck 'All'
+                }
+                
+                // If nothing is checked, check 'All' again
+                const anyChecked = Array.from(allCheckboxes).some(cb => cb.checked);
+                if (!anyChecked) {
+                    allCheckboxes[0].checked = true;
+                }
+            });
         });
-        // Default to 'All' (first option)
-        select.value = 'All';
     };
     
-    populateSelect('filterType', filterOptions.types);
-    populateSelect('filterRegion', filterOptions.regions);
-    populateSelect('filterCountry', filterOptions.countries);
-    populateSelect('filterIndustry', filterOptions.industries);
-    populateSelect('filterWorkstream', filterOptions.streams);
+    populateCheckboxes('filterType', filterOptions.types);
+    populateCheckboxes('filterRegion', filterOptions.regions);
+    populateCheckboxes('filterCountry', filterOptions.countries);
+    populateCheckboxes('filterIndustry', filterOptions.industries);
+    populateCheckboxes('filterWorkstream', filterOptions.streams);
 }
 
 // Tab switching
@@ -290,11 +318,12 @@ function showTab(tabName) {
 // Filter data based on current filters
 function filterData(data) {
     return data.filter(row => {
-        if (currentFilters.type !== 'All' && row.TYPE !== currentFilters.type) return false;
-        if (currentFilters.region !== 'All' && row.REGION !== currentFilters.region) return false;
-        if (currentFilters.country !== 'All' && row.COUNTRY !== currentFilters.country) return false;
-        if (currentFilters.industry !== 'All' && row['INDUSTRY 1'] !== currentFilters.industry) return false;
-        if (currentFilters.workstream !== 'All' && row.STREAM !== currentFilters.workstream) return false;
+        // For multi-select: if 'All' is in array OR the row value is in the selected values
+        if (!currentFilters.type.includes('All') && !currentFilters.type.includes(row.TYPE)) return false;
+        if (!currentFilters.region.includes('All') && !currentFilters.region.includes(row.REGION)) return false;
+        if (!currentFilters.country.includes('All') && !currentFilters.country.includes(row.COUNTRY)) return false;
+        if (!currentFilters.industry.includes('All') && !currentFilters.industry.includes(row['INDUSTRY 1'])) return false;
+        if (!currentFilters.workstream.includes('All') && !currentFilters.workstream.includes(row.STREAM)) return false;
         return true;
     });
 }
@@ -305,12 +334,12 @@ function getBestPracticeForFilters() {
     
     let filtered = bestPracticeData;
     
-    if (currentFilters.industry !== 'All') {
-        filtered = filtered.filter(bp => bp['INDUSTRY 1'] === currentFilters.industry);
+    if (!currentFilters.industry.includes('All')) {
+        filtered = filtered.filter(bp => currentFilters.industry.includes(bp['INDUSTRY 1']));
     }
     
-    if (currentFilters.workstream !== 'All') {
-        filtered = filtered.filter(bp => bp.STREAM === currentFilters.workstream);
+    if (!currentFilters.workstream.includes('All')) {
+        filtered = filtered.filter(bp => currentFilters.workstream.includes(bp.STREAM));
     }
     
     if (filtered.length === 0) {
@@ -617,25 +646,33 @@ function initializeCharts() {
 
 // Apply filters and refresh data
 function applyFilters() {
+    // Get selected values from checkboxes
+    const getSelectedValues = (containerId) => {
+        const container = document.getElementById(containerId);
+        const checked = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'));
+        const values = checked.map(cb => cb.value);
+        return values.includes('All') ? ['All'] : values;
+    };
+    
     currentFilters = {
-        type: document.getElementById('filterType').value,
-        region: document.getElementById('filterRegion').value,
-        country: document.getElementById('filterCountry').value,
-        industry: document.getElementById('filterIndustry').value,
-        workstream: document.getElementById('filterWorkstream').value
+        type: getSelectedValues('filterType'),
+        region: getSelectedValues('filterRegion'),
+        country: getSelectedValues('filterCountry'),
+        industry: getSelectedValues('filterIndustry'),
+        workstream: getSelectedValues('filterWorkstream')
     };
     
     initializeCharts();
     
     const filterSummary = [];
-    if (currentFilters.type !== 'All') filterSummary.push(`Type: ${currentFilters.type}`);
-    if (currentFilters.region !== 'All') filterSummary.push(`Region: ${currentFilters.region}`);
-    if (currentFilters.country !== 'All') filterSummary.push(`Country: ${currentFilters.country}`);
-    if (currentFilters.industry !== 'All') filterSummary.push(`Industry: ${currentFilters.industry}`);
-    if (currentFilters.workstream !== 'All') filterSummary.push(`Workstream: ${currentFilters.workstream}`);
+    if (!currentFilters.type.includes('All')) filterSummary.push(`Type: ${currentFilters.type.join(', ')}`);
+    if (!currentFilters.region.includes('All')) filterSummary.push(`Region: ${currentFilters.region.join(', ')}`);
+    if (!currentFilters.country.includes('All')) filterSummary.push(`Country: ${currentFilters.country.join(', ')}`);
+    if (!currentFilters.industry.includes('All')) filterSummary.push(`Industry: ${currentFilters.industry.join(', ')}`);
+    if (!currentFilters.workstream.includes('All')) filterSummary.push(`Workstream: ${currentFilters.workstream.join(', ')}`);
     
     const message = filterSummary.length > 0 
-        ? 'Filters applied: ' + filterSummary.join(', ')
+        ? 'Filters applied: ' + filterSummary.join(' | ')
         : 'Showing all data';
     
     alert(message);
