@@ -280,4 +280,91 @@ IMPORTANT: Use the EXACT spelling and capitalization from the lists above. Confi
   }
 });
 
+// AI Commentary endpoint
+app.post('/api/analysis/commentary', requireAuth, async (c) => {
+  try {
+    const { env } = c;
+    const apiKey = env.OPENAI_API_KEY;
+    
+    if (!apiKey) {
+      return c.json({ 
+        success: false, 
+        message: 'OpenAI API key not configured.' 
+      }, 500);
+    }
+    
+    const body = await c.req.json();
+    const { filters, benchmarkStats, clientStats } = body;
+    
+    // Create a detailed prompt for AI commentary
+    const prompt = `You are a DILO (Day In the Life Of) business analysis expert. Analyze the following benchmark data and provide insightful commentary.
+
+Current Filters:
+${JSON.stringify(filters, null, 2)}
+
+Benchmark Statistics:
+- Total DILOs: ${benchmarkStats.totalDilos}
+- Value Added (VA): ${benchmarkStats.VA}% (${benchmarkStats.VAHours} hours)
+- Non-Value Added (NVA): ${benchmarkStats.NVA}% (${benchmarkStats.NVAHours} hours)
+- Work Categories: ${JSON.stringify(benchmarkStats.workCategories, null, 2)}
+
+${clientStats ? `Client Comparison:
+- Client Name: ${clientStats.clientName}
+- Total DILOs: ${clientStats.totalDilos}
+- Value Added (VA): ${clientStats.VA}% (${clientStats.VAHours} hours)
+- Non-Value Added (NVA): ${clientStats.NVA}% (${clientStats.NVAHours} hours)
+- Work Categories: ${JSON.stringify(clientStats.workCategories, null, 2)}
+` : ''}
+
+Please provide:
+1. **Key Insights**: 3-5 bullet points about the current data
+2. **Performance Analysis**: How does this compare to typical benchmarks? ${clientStats ? 'How does the client compare to the benchmark?' : ''}
+3. **Recommendations**: 2-3 actionable recommendations for improvement
+4. **Areas of Concern**: Any red flags or concerning patterns
+
+Format your response in HTML with appropriate headings and styling.`;
+
+    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: 'You are a business analysis expert specializing in operational efficiency and DILO studies. Provide clear, actionable insights in HTML format.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.7,
+        max_tokens: 1000,
+      }),
+    });
+    
+    if (!openaiResponse.ok) {
+      const errorText = await openaiResponse.text();
+      console.error('OpenAI API error:', errorText);
+      return c.json({ 
+        success: false, 
+        message: `OpenAI API error: ${errorText.substring(0, 200)}` 
+      }, 500);
+    }
+    
+    const openaiData = await openaiResponse.json();
+    const commentary = openaiData.choices[0].message.content;
+    
+    return c.json({
+      success: true,
+      commentary: commentary
+    });
+    
+  } catch (error: any) {
+    console.error('AI commentary error:', error);
+    return c.json({ 
+      success: false, 
+      message: error.message || 'Failed to generate AI commentary' 
+    }, 500);
+  }
+});
+
 export default app;

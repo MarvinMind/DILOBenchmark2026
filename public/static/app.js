@@ -1528,11 +1528,73 @@ function addToBenchmarks() {
 }
 
 // Generate AI analysis (placeholder)
-function generateAIAnalysis() {
+async function generateAIAnalysis() {
     const analysisDiv = document.getElementById('aiAnalysis');
     if (!analysisDiv) return;
     
-    analysisDiv.innerHTML = '<p class="text-gray-600">AI analysis requires OpenAI API integration. To enable:</p><ul class="list-disc pl-6 mt-2 text-gray-600"><li>Add OpenAI API key as Cloudflare secret</li><li>Implement backend endpoint for analysis</li><li>Generate insights based on current filters and data</li></ul>';
+    analysisDiv.innerHTML = '<p class="text-blue-600"><i class="fas fa-spinner fa-spin mr-2"></i>Generating AI analysis...</p>';
+    
+    try {
+        // Gather current data statistics
+        const filtered = filterData(benchmarkData);
+        const studyType = currentFilters.type.includes('Sales') ? 'Sales' : 'Supervision';
+        const config = getWorkCategoryConfig(studyType);
+        const columns = config.columns;
+        
+        const benchAvg = calculateAverages(filtered, columns);
+        const vaAvg = calculateAverages(filtered, ['VA', 'NVA']);
+        
+        const benchmarkStats = {
+            totalDilos: filtered.length,
+            VA: ((vaAvg.VA / (vaAvg.VA + vaAvg.NVA)) * 100).toFixed(1),
+            VAHours: vaAvg.VA.toFixed(2),
+            NVA: ((vaAvg.NVA / (vaAvg.VA + vaAvg.NVA)) * 100).toFixed(1),
+            NVAHours: vaAvg.NVA.toFixed(2),
+            workCategories: Object.fromEntries(columns.map(col => [col, benchAvg[col].toFixed(2)]))
+        };
+        
+        let clientStats = null;
+        if (clientData && clientData.length > 0) {
+            const clientFiltered = filterData(clientData);
+            const clientAvg = calculateAverages(clientFiltered, columns);
+            const clientVaAvg = calculateAverages(clientFiltered, ['VA', 'NVA']);
+            
+            clientStats = {
+                clientName: clientName,
+                totalDilos: clientFiltered.length,
+                VA: ((clientVaAvg.VA / (clientVaAvg.VA + clientVaAvg.NVA)) * 100).toFixed(1),
+                VAHours: clientVaAvg.VA.toFixed(2),
+                NVA: ((clientVaAvg.NVA / (clientVaAvg.VA + clientVaAvg.NVA)) * 100).toFixed(1),
+                NVAHours: clientVaAvg.NVA.toFixed(2),
+                workCategories: Object.fromEntries(columns.map(col => [col, clientAvg[col].toFixed(2)]))
+            };
+        }
+        
+        // Call backend API
+        const response = await fetch('/api/analysis/commentary', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                filters: currentFilters,
+                benchmarkStats: benchmarkStats,
+                clientStats: clientStats
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            analysisDiv.innerHTML = result.commentary;
+        } else {
+            analysisDiv.innerHTML = `<p class="text-red-600">Error: ${result.message}</p>`;
+        }
+        
+    } catch (error) {
+        console.error('AI analysis error:', error);
+        analysisDiv.innerHTML = `<p class="text-red-600">Error generating analysis: ${error.message}</p>`;
+    }
 }
 
 // ============================================
