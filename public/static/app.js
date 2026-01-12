@@ -5,6 +5,41 @@ let pendingClientData = null;  // Pending data for comparison before saving
 let bestPracticeData = null;
 let clientName = 'Test File';  // Default client name for charts
 
+// Load benchmarks from D1 database on page load
+async function loadBenchmarksFromDatabase() {
+    try {
+        console.log('📊 Loading benchmarks from D1 database...');
+        const response = await fetch('/api/benchmarks');
+        
+        if (!response.ok) {
+            throw new Error(`Failed to load benchmarks: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            benchmarkData = result.data || [];
+            console.log(`✅ Loaded ${benchmarkData.length} benchmarks from database`);
+            
+            // Update filters and charts
+            if (benchmarkData.length > 0) {
+                populateFilters();
+                updateWorkView();
+                updateVaNvaView();
+                updateProcessView();
+            }
+        } else {
+            console.warn('⚠️ No benchmarks loaded:', result.message);
+            benchmarkData = [];
+        }
+        
+    } catch (error) {
+        console.error('❌ Error loading benchmarks from database:', error);
+        // Fallback to empty array if database fails
+        benchmarkData = [];
+    }
+}
+
 // Sidebar toggle functionality
 function toggleSidebar() {
     const sidebar = document.querySelector('.sidebar');
@@ -429,7 +464,16 @@ if (typeof ChartDataLabels !== 'undefined') {
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('Initializing application...');
-    await loadRealBenchmarkData();
+    
+    // Try to load from D1 database first
+    await loadBenchmarksFromDatabase();
+    
+    // If D1 database is empty or fails, fallback to JSON file
+    if (!benchmarkData || benchmarkData.length === 0) {
+        console.log('📂 No data in D1 database, loading from JSON fallback...');
+        await loadRealBenchmarkData();
+    }
+    
     await loadRealBestPracticeData();
     console.log('Data loaded, populating filters...');
     populateFilters();
@@ -2647,13 +2691,13 @@ function compareImportedData() {
 }
 
 // Append imported data to database (benchmarks)
-function appendImportedToBenchmarks() {
+async function appendImportedToBenchmarks() {
     if (importedDilos.length === 0) {
         alert('No data to append. Please import files first.');
         return;
     }
     
-    if (!confirm(`Are you sure you want to append ${importedDilos.length} DILO(s) to the benchmark database? This will update future benchmark calculations.`)) {
+    if (!confirm(`Are you sure you want to append ${importedDilos.length} DILO(s) to the benchmark database? This will be saved permanently to the D1 database.`)) {
         return;
     }
     
@@ -2669,6 +2713,7 @@ function appendImportedToBenchmarks() {
         'INDUSTRY 2': dilo['INDUSTRY 2'] || '',
         PATH: dilo.PATH || '',
         VA: parseFloat(dilo.VA) || 0,
+        BVA: parseFloat(dilo.BVA) || 0,
         NVA: parseFloat(dilo.NVA) || 0,
         AS: parseFloat(dilo.AS) || 0,
         PS: parseFloat(dilo.PS) || 0,
@@ -2682,26 +2727,50 @@ function appendImportedToBenchmarks() {
         RO: parseFloat(dilo.RO) || 0,
         DO: parseFloat(dilo.DO) || 0,
         WORK: parseFloat(dilo.WORK) || 0,
-        STUDY: parseFloat(dilo.STUDY) || 0
+        STUDY: parseFloat(dilo.STUDY) || 0,
+        SK: parseFloat(dilo.SK) || 0,
+        MK: parseFloat(dilo.MK) || 0,
+        CO: parseFloat(dilo.CO) || 0
     }));
     
-    // Append to benchmark data
-    benchmarkData = benchmarkData.concat(newBenchmarks);
-    
-    // Update filter options
-    populateFilters();
-    
-    // Clear imported data
-    importedDilos = [];
-    document.getElementById('importResultsSection').classList.add('hidden');
-    document.getElementById('aiImportFile').value = '';
-    
-    // Refresh charts
-    updateWorkView();
-    updateVaNvaView();
-    updateProcessView();
-    
-    alert(`Successfully appended ${newBenchmarks.length} DILO(s) to the benchmark database! Total observations: ${benchmarkData.length}`);
+    try {
+        // Save to D1 database
+        console.log(`💾 Saving ${newBenchmarks.length} benchmarks to D1 database...`);
+        const response = await fetch('/api/benchmarks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ benchmarks: newBenchmarks })
+        });
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+            throw new Error(result.message || 'Failed to save benchmarks');
+        }
+        
+        console.log('✅ Benchmarks saved to database successfully');
+        
+        // Reload benchmarks from database
+        await loadBenchmarksFromDatabase();
+        
+        // Clear imported data
+        importedDilos = [];
+        document.getElementById('importResultsSection').classList.add('hidden');
+        document.getElementById('aiImportFile').value = '';
+        
+        alert(`Successfully saved ${newBenchmarks.length} DILO(s) to the database! Total observations: ${benchmarkData.length}`);
+        
+    } catch (error) {
+        console.error('❌ Error saving benchmarks:', error);
+        alert(`Error saving to database: ${error.message}\n\nData has been added to memory but NOT saved permanently.`);
+        
+        // Fallback: add to memory only
+        benchmarkData = benchmarkData.concat(newBenchmarks);
+        populateFilters();
+        updateWorkView();
+        updateVaNvaView();
+        updateProcessView();
+    }
 }
 
 // Clear imported data

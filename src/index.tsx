@@ -9,6 +9,7 @@ import { validateUser, createSession, getSession, destroySession, getUserByUsern
 type Bindings = {
   OPENAI_API_KEY: string;
   SESSION_SECRET: string;
+  DB: D1Database;
 };
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -458,6 +459,171 @@ const Map<String, double> benchmarkSalesBestPractice = {
     return c.json({ 
       success: false, 
       message: error.message || 'Failed to export benchmarks' 
+    }, 500);
+  }
+});
+
+// ============================================
+// D1 DATABASE API ENDPOINTS
+// ============================================
+
+// Get all benchmarks from D1 database
+app.get('/api/benchmarks', requireAuth, async (c) => {
+  try {
+    const { DB } = c.env;
+    
+    if (!DB) {
+      return c.json({ success: false, message: 'Database not configured' }, 500);
+    }
+    
+    const result = await DB.prepare(`
+      SELECT 
+        id, type, file, region, country, date, stream, 
+        industry1 as "INDUSTRY 1", industry2 as "INDUSTRY 2", path,
+        va as VA, bva as BVA, nva as NVA,
+        as_val as AS, ps as PS, tr as TR, ad as AD, mw as MW, tl as TL, av as AV,
+        br as BR, pr as PR, ro as RO, do_val as DO, work as WORK, study as STUDY,
+        sk as SK, mk as MK, co as CO,
+        created_at
+      FROM benchmarks
+      ORDER BY created_at DESC
+    `).all();
+    
+    return c.json({
+      success: true,
+      data: result.results || [],
+      count: result.results?.length || 0
+    });
+    
+  } catch (error: any) {
+    console.error('Get benchmarks error:', error);
+    return c.json({
+      success: false,
+      message: error.message || 'Failed to fetch benchmarks'
+    }, 500);
+  }
+});
+
+// Add benchmarks to D1 database (bulk insert)
+app.post('/api/benchmarks', requireAuth, async (c) => {
+  try {
+    const { DB } = c.env;
+    
+    if (!DB) {
+      return c.json({ success: false, message: 'Database not configured' }, 500);
+    }
+    
+    const body = await c.req.json();
+    const benchmarks = body.benchmarks;
+    
+    if (!Array.isArray(benchmarks) || benchmarks.length === 0) {
+      return c.json({ success: false, message: 'No benchmarks provided' }, 400);
+    }
+    
+    // Insert benchmarks in batch
+    const insertPromises = benchmarks.map((b: any) => {
+      return DB.prepare(`
+        INSERT INTO benchmarks (
+          type, file, region, country, date, stream, industry1, industry2, path,
+          va, bva, nva, as_val, ps, tr, ad, mw, tl, av, br, pr, ro, do_val, work, study, sk, mk, co
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        b.TYPE || '',
+        b.FILE || '',
+        b.REGION || '',
+        b.COUNTRY || '',
+        b.DATE || '',
+        b.STREAM || '',
+        b['INDUSTRY 1'] || '',
+        b['INDUSTRY 2'] || '',
+        b.PATH || '',
+        parseFloat(b.VA) || 0,
+        parseFloat(b.BVA) || 0,
+        parseFloat(b.NVA) || 0,
+        parseFloat(b.AS) || 0,
+        parseFloat(b.PS) || 0,
+        parseFloat(b.TR) || 0,
+        parseFloat(b.AD) || 0,
+        parseFloat(b.MW) || 0,
+        parseFloat(b.TL) || 0,
+        parseFloat(b.AV) || 0,
+        parseFloat(b.BR) || 0,
+        parseFloat(b.PR) || 0,
+        parseFloat(b.RO) || 0,
+        parseFloat(b.DO) || 0,
+        parseFloat(b.WORK) || 0,
+        parseFloat(b.STUDY) || 0,
+        parseFloat(b.SK) || 0,
+        parseFloat(b.MK) || 0,
+        parseFloat(b.CO) || 0
+      ).run();
+    });
+    
+    await Promise.all(insertPromises);
+    
+    return c.json({
+      success: true,
+      message: `Successfully saved ${benchmarks.length} benchmark(s) to database`,
+      count: benchmarks.length
+    });
+    
+  } catch (error: any) {
+    console.error('Save benchmarks error:', error);
+    return c.json({
+      success: false,
+      message: error.message || 'Failed to save benchmarks'
+    }, 500);
+  }
+});
+
+// Delete a benchmark by ID
+app.delete('/api/benchmarks/:id', requireAuth, async (c) => {
+  try {
+    const { DB } = c.env;
+    
+    if (!DB) {
+      return c.json({ success: false, message: 'Database not configured' }, 500);
+    }
+    
+    const id = c.req.param('id');
+    
+    await DB.prepare('DELETE FROM benchmarks WHERE id = ?').bind(id).run();
+    
+    return c.json({
+      success: true,
+      message: 'Benchmark deleted successfully'
+    });
+    
+  } catch (error: any) {
+    console.error('Delete benchmark error:', error);
+    return c.json({
+      success: false,
+      message: error.message || 'Failed to delete benchmark'
+    }, 500);
+  }
+});
+
+// Clear all benchmarks (admin only - use with caution)
+app.delete('/api/benchmarks', requireAuth, async (c) => {
+  try {
+    const { DB } = c.env;
+    
+    if (!DB) {
+      return c.json({ success: false, message: 'Database not configured' }, 500);
+    }
+    
+    await DB.prepare('DELETE FROM benchmarks').run();
+    
+    return c.json({
+      success: true,
+      message: 'All benchmarks cleared successfully'
+    });
+    
+  } catch (error: any) {
+    console.error('Clear benchmarks error:', error);
+    return c.json({
+      success: false,
+      message: error.message || 'Failed to clear benchmarks'
     }, 500);
   }
 });
