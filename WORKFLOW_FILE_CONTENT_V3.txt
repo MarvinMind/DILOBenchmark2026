@@ -1,0 +1,56 @@
+=============================================================================
+PRODUCTION-READY WORKFLOW - Copy this to .github/workflows/deploy.yml
+=============================================================================
+
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    name: Deploy to Cloudflare Pages
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Create Pages project if it doesn't exist
+        continue-on-error: true
+        run: |
+          npx wrangler pages project create dilo-benchmarking-platform --production-branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy to Cloudflare Pages
+        run: |
+          npx wrangler pages deploy dist --project-name=dilo-benchmarking-platform --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+=============================================================================
+KEY FEATURES:
+1. Automatically creates Cloudflare Pages project if it doesn't exist
+2. Uses wrangler CLI directly for more control
+3. Proper environment variable handling
+4. --commit-dirty flag allows deployment from GitHub Actions
+=============================================================================
