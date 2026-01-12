@@ -1895,9 +1895,37 @@ async function processAIImport() {
             if (result.success) {
                 const aiSuggestions = result.data.aiSuggestions;
                 
+                // INTELLIGENT TYPE DETECTION:
+                // Override studyType based on which data codes are present
+                let detectedType = studyType; // Start with extracted value from cell I2
+                
+                // Check for Process Study indicators (PR, RO, DO codes)
+                const hasProcessCodes = totals.PR > 0 || totals.RO > 0 || totals.DO > 0;
+                
+                // Check for Supervision/Sales indicators (AS, PS, TR, etc.)
+                const hasSupervisionCodes = totals.AS > 0 || totals.PS > 0 || totals.TR > 0 || 
+                                           totals.AD > 0 || totals.MW > 0 || totals.TL > 0;
+                
+                // Check for Sales indicators (SK, MK, CO codes)
+                const hasSalesCodes = totals.SK > 0 || totals.MK > 0 || totals.CO > 0;
+                
+                // Determine type based on data codes (override cell I2 if needed)
+                if (hasProcessCodes && !hasSupervisionCodes && !hasSalesCodes) {
+                    detectedType = 'Process';
+                    console.log('Detected TYPE: Process (based on PR/RO/DO codes)');
+                } else if (hasSalesCodes) {
+                    detectedType = 'Sales';
+                    console.log('Detected TYPE: Sales (based on SK/MK/CO codes)');
+                } else if (hasSupervisionCodes) {
+                    detectedType = 'Supervision';
+                    console.log('Detected TYPE: Supervision (based on AS/PS/TR/etc codes)');
+                } else {
+                    console.log(`Using TYPE from cell I2: ${studyType}`);
+                }
+                
                 // Create a DILO entry with AI suggestions
                 const diloEntry = {
-                    TYPE: studyType,
+                    TYPE: detectedType,
                     FILE: file.name,
                     REGION: aiSuggestions.region,
                     COUNTRY: aiSuggestions.country,
