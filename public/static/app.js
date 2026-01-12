@@ -1888,15 +1888,32 @@ async function processAIImport() {
                 if (formatType === 1) {
                     // Format 1: Column-based (headers in row 1, data in rows 5-11)
                     // VALUE ADDED section (always at column 0)
+                    
+                    // DEBUG: Log first 10 rows of CHARTS sheet to see structure
+                    console.log('🔍 CHARTS Sheet Debug (Format 1):');
+                    for (let i = 0; i < Math.min(10, chartsData.length); i++) {
+                        console.log(`  Row ${i + 1}:`, chartsData[i]);
+                    }
+                    
                     if (chartsData.length > 6) {
                         // Row 5 (index 4): VA - value at column 3
-                        totals.VA = parseFloat(chartsData[4][3]) || 0;
+                        const vaValue = parseFloat(chartsData[4][3]) || 0;
+                        console.log(`  ✅ VA: chartsData[4][3] = ${chartsData[4][3]} → ${vaValue}`);
+                        totals.VA = vaValue;
+                        
                         // Row 6 (index 5): NVA - value at column 3
-                        totals.NVA = parseFloat(chartsData[5][3]) || 0;
+                        const nvaValue = parseFloat(chartsData[5][3]) || 0;
+                        console.log(`  ✅ NVA: chartsData[5][3] = ${chartsData[5][3]} → ${nvaValue}`);
+                        totals.NVA = nvaValue;
+                        
                         // Row 7 (index 6): BVA - value at column 3
                         if (chartsData.length > 7) {
-                            totals.BVA = parseFloat(chartsData[6][3]) || 0;
+                            const bvaValue = parseFloat(chartsData[6][3]) || 0;
+                            console.log(`  ✅ BVA: chartsData[6][3] = ${chartsData[6][3]} → ${bvaValue}`);
+                            totals.BVA = bvaValue;
                         }
+                        
+                        console.log(`  📊 Final totals: VA=${totals.VA}, BVA=${totals.BVA}, NVA=${totals.NVA}`);
                     }
                     
                     // Study-specific data (rows 5-11, code at offset+1, value at offset+3)
