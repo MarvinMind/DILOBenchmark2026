@@ -1986,7 +1986,16 @@ async function processAIImport() {
             });
             
             if (!response.ok) {
-                throw new Error('Failed to analyze file with AI');
+                const errorText = await response.text();
+                console.error('AI Import API error:', errorText);
+                throw new Error(`AI analysis failed (${response.status}): ${errorText.substring(0, 200)}`);
+            }
+            
+            const contentType = response.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+                const text = await response.text();
+                console.error('Non-JSON response:', text.substring(0, 500));
+                throw new Error(`Expected JSON response but got: ${contentType}. Response starts with: ${text.substring(0, 100)}`);
             }
             
             const result = await response.json();
