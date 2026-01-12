@@ -896,7 +896,8 @@ function updateVaNvaView() {
     const view = document.getElementById('vaNvaView')?.value || 'horizontal';
     const vaNvaColumns = ['VA', 'BVA', 'NVA'];
     
-    const filtered = filterData(benchmarkData).filter(row => row.TYPE !== 'Process');
+    // Include ALL study types for VA/BVA/NVA analysis (all have value-added data)
+    const filtered = filterData(benchmarkData);
     const benchAvg = calculateAverages(filtered, vaNvaColumns);
     const benchPerc = calculatePercentages(benchAvg, vaNvaColumns);
     
@@ -933,10 +934,15 @@ function updateVaNvaView() {
         createStackedBarChart('vaNvaBenchmarkChart', benchPerc, vaNvaColors, {});
         
         if (clientData) {
-            const clientFiltered = filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process');
-            const clientAvg = calculateAverages(clientFiltered, vaNvaColumns);
-            const clientPerc = calculatePercentages(clientAvg, vaNvaColumns);
-            createStackedBarChart('vaNvaClientChart', clientPerc, vaNvaColors, {});
+            // Include ALL study types (Process, Supervision, Sales all have VA/BVA/NVA)
+            const clientFiltered = filterData(clientData);
+            if (clientFiltered.length > 0) {
+                const clientAvg = calculateAverages(clientFiltered, vaNvaColumns);
+                const clientPerc = calculatePercentages(clientAvg, vaNvaColumns);
+                console.log('VA/BVA/NVA View - Client averages:', clientAvg);
+                console.log('VA/BVA/NVA View - Client percentages:', clientPerc);
+                createStackedBarChart('vaNvaClientChart', clientPerc, vaNvaColors, {});
+            }
         }
         
         const bp = getBestPracticeForFilters();
@@ -976,9 +982,12 @@ function updateVaNvaView() {
         createPieChart('vaNvaBenchmarkChart', benchAvg, vaNvaColors, {});
         
         if (clientData) {
-            const clientFiltered = filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process');
-            const clientAvg = calculateAverages(clientFiltered, vaNvaColumns);
-            createPieChart('vaNvaClientChart', clientAvg, vaNvaColors, {});
+            // Include ALL study types (Process, Supervision, Sales all have VA/BVA/NVA)
+            const clientFiltered = filterData(clientData);
+            if (clientFiltered.length > 0) {
+                const clientAvg = calculateAverages(clientFiltered, vaNvaColumns);
+                createPieChart('vaNvaClientChart', clientAvg, vaNvaColors, {});
+            }
         }
         
         const bp = getBestPracticeForFilters();
@@ -990,9 +999,10 @@ function updateVaNvaView() {
     } else if (view === 'box') {
         const vaNvaChartsDiv = document.getElementById('vaNvaCharts');
         if (vaNvaChartsDiv) {
-            vaNvaChartsDiv.innerHTML = '<h3 class="text-xl font-semibold mb-4">VA vs NVA Box and Whisker Analysis</h3><div id="vaNvaBoxPlot" style="height: 500px;"></div>';
+            vaNvaChartsDiv.innerHTML = '<h3 class="text-xl font-semibold mb-4">Value Added Box and Whisker Analysis</h3><div id="vaNvaBoxPlot" style="height: 500px;"></div>';
             
-            const clientFiltered = clientData ? filterData(clientData).filter(row => !row.TYPE || row.TYPE !== 'Process') : null;
+            // Include ALL study types (Process, Supervision, Sales all have VA/BVA/NVA)
+            const clientFiltered = clientData ? filterData(clientData) : null;
             createBoxPlot('vaNvaBoxPlot', filtered, clientFiltered, vaNvaColumns, vaNvaColors, {});
         }
     }
