@@ -29,26 +29,46 @@ let clientSearchResults = [];
 
 function searchClients() {
     const searchInput = document.getElementById('clientSearchInput');
-    const searchTerm = searchInput.value.trim().toLowerCase();
+    const searchText = searchInput.value.trim().toLowerCase();
     const resultsDiv = document.getElementById('clientSearchResults');
     const resultsList = document.getElementById('clientSearchList');
     const resultsCount = document.getElementById('searchResultsCount');
     
-    if (searchTerm.length < 2) {
+    if (searchText.length < 2) {
         resultsDiv.classList.add('hidden');
         return;
     }
     
-    // Search in PATH column of benchmark data
+    // Split search text by comma or semicolon to support multiple terms
+    // Examples: "FIF, Finatra" or "FIF; Finatra" or "FIF,Finatra"
+    const searchTerms = searchText
+        .split(/[,;]/)  // Split by comma or semicolon
+        .map(term => term.trim())  // Trim whitespace
+        .filter(term => term.length >= 2);  // Only keep terms with 2+ chars
+    
+    if (searchTerms.length === 0) {
+        resultsDiv.classList.add('hidden');
+        return;
+    }
+    
+    console.log('🔍 Searching for clients with terms:', searchTerms);
+    
+    // Search in PATH column of benchmark data - match ANY search term
     clientSearchResults = benchmarkData.filter(row => {
         const path = (row.PATH || '').toLowerCase();
-        return path.includes(searchTerm);
+        // Return true if path contains ANY of the search terms
+        return searchTerms.some(term => path.includes(term));
     });
     
     // Group by PATH and show unique clients
     const uniquePaths = [...new Set(clientSearchResults.map(r => r.PATH))];
     
-    resultsCount.textContent = `Found ${uniquePaths.length} client(s) matching "${searchTerm}" (${clientSearchResults.length} DILOs)`;
+    // Build display text based on number of search terms
+    const searchDisplay = searchTerms.length > 1 
+        ? `"${searchTerms.join('", "')}"` 
+        : `"${searchTerms[0]}"`;
+    
+    resultsCount.textContent = `Found ${uniquePaths.length} client(s) matching ${searchDisplay} (${clientSearchResults.length} DILOs)`;
     
     resultsList.innerHTML = '';
     uniquePaths.forEach((path, index) => {
