@@ -470,7 +470,8 @@ const Map<String, double> benchmarkSalesBestPractice = {
 // Get all benchmarks from D1 database
 app.get('/api/benchmarks', requireAuth, async (c) => {
   try {
-    const { DB } = c.env;
+    const { env } = c;
+    const DB = env.DB;
     
     if (!DB) {
       return c.json({ success: false, message: 'Database not configured' }, 500);
@@ -507,7 +508,8 @@ app.get('/api/benchmarks', requireAuth, async (c) => {
 // Add benchmarks to D1 database (bulk insert)
 app.post('/api/benchmarks', requireAuth, async (c) => {
   try {
-    const { DB } = c.env;
+    const { env } = c;
+    const DB = env.DB;
     
     if (!DB) {
       return c.json({ success: false, message: 'Database not configured' }, 500);
@@ -579,7 +581,8 @@ app.post('/api/benchmarks', requireAuth, async (c) => {
 // Delete a benchmark by ID
 app.delete('/api/benchmarks/:id', requireAuth, async (c) => {
   try {
-    const { DB } = c.env;
+    const { env } = c;
+    const DB = env.DB;
     
     if (!DB) {
       return c.json({ success: false, message: 'Database not configured' }, 500);
@@ -606,7 +609,8 @@ app.delete('/api/benchmarks/:id', requireAuth, async (c) => {
 // Clear all benchmarks (admin only - use with caution)
 app.delete('/api/benchmarks', requireAuth, async (c) => {
   try {
-    const { DB } = c.env;
+    const { env } = c;
+    const DB = env.DB;
     
     if (!DB) {
       return c.json({ success: false, message: 'Database not configured' }, 500);
