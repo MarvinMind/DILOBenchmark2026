@@ -22,19 +22,31 @@ app.use('/static/*', serveStatic({ root: './public' }));
 async function requireAuth(c: any, next: any) {
   const sessionToken = getCookie(c, 'session');
   
+  // Check if this is an API request
+  const isApiRequest = c.req.url.includes('/api/');
+  
   if (!sessionToken) {
+    if (isApiRequest) {
+      return c.json({ success: false, message: 'Authentication required' }, 401);
+    }
     return c.redirect('/login');
   }
   
   const session = getSession(sessionToken);
   if (!session) {
     deleteCookie(c, 'session');
+    if (isApiRequest) {
+      return c.json({ success: false, message: 'Session expired' }, 401);
+    }
     return c.redirect('/login');
   }
   
   // Attach user info to context
   const user = getUserByUsername(session.username);
   if (!user) {
+    if (isApiRequest) {
+      return c.json({ success: false, message: 'User not found' }, 401);
+    }
     return c.redirect('/login');
   }
   
