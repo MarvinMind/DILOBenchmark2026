@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "webapp-benchmarks",
-      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID"
+      "database_id": "30092dbf-fb94-4094-b178-9c5096787fea"
     }
   ]
 }
