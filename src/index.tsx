@@ -6,13 +6,13 @@ import { getLoginPage } from './login-page';
 import { renderAppPage } from './app-page';
 import { validateUser, createSession, getSession, destroySession, getUserByUsername } from './auth';
 
-type Bindings = {
+type Env = {
   OPENAI_API_KEY: string;
   SESSION_SECRET: string;
   DB: D1Database;
 };
 
-const app = new Hono<{ Bindings: Bindings }>();
+const app = new Hono<{ Bindings: Env }>();
 
 // CORS and static files
 app.use('/api/*', cors());

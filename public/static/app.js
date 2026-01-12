@@ -1002,8 +1002,19 @@ function updateWorkView() {
     const view = document.getElementById('workView')?.value || 'horizontal';
     console.log('View mode:', view);
     
-    // Determine study type from filters
-    const studyType = currentFilters.type === 'Sales' ? 'Sales' : 'Supervision';
+    // Determine study type from client data first, then fall back to filters
+    let studyType = 'Supervision'; // Default
+    if (clientData && clientData.length > 0) {
+        // Use the TYPE from the first client record
+        const firstClientType = clientData[0].TYPE;
+        studyType = firstClientType === 'Sales' ? 'Sales' : 'Supervision';
+        console.log('Using client data TYPE:', firstClientType, '→', studyType);
+    } else {
+        // No client data, use filter
+        studyType = currentFilters.type === 'Sales' ? 'Sales' : 'Supervision';
+        console.log('Using filter TYPE:', currentFilters.type, '→', studyType);
+    }
+    
     const config = getWorkCategoryConfig(studyType);
     const workColumns = config.columns;
     const workCategoryColors = config.colors;
