@@ -29,6 +29,44 @@
 
 ## Recent Updates
 
+### 2026-01-12: Persistent Data Storage with Cloudflare D1 💾
+
+**CRITICAL UPDATE: Benchmark data now persists in Cloudflare D1 Database!**
+
+**Before**: Data was stored in memory only - refreshing the browser lost all imported DILOs
+**After**: All benchmark data is automatically saved to Cloudflare D1 and persists permanently
+
+**New Features**:
+- ✅ **Automatic D1 Persistence**: "Append to Database" now saves to Cloudflare D1
+- ✅ **Auto-Load on Page Load**: Benchmark data loads from D1 automatically
+- ✅ **No More CSV Backups**: Data persists across sessions, browser refreshes, and deployments
+- ✅ **Smart Label-Based Extraction**: Excel parsing now works with ANY layout by searching for text labels
+- ✅ **Multi-Client Search**: Search multiple clients with comma/semicolon separation (e.g., "Company A, Company B")
+- ✅ **All DILO Types Supported**: Supervision, Process, AND Sales DILOs now work perfectly
+
+**Setup Required**:
+1. Create D1 database in Cloudflare Dashboard (already created: `webapp-benchmarks`)
+2. Run migration SQL in Console (see `PRODUCTION_D1_SETUP.md`)
+3. Deploy to production: `./deploy.sh` or `npm run deploy:prod`
+
+**Database Details**:
+- **Name**: `webapp-benchmarks`
+- **ID**: `30092dbf-fb94-4094-b178-9c5096787fea`
+- **Table**: `benchmarks` (25 columns + indexes)
+- **Migration File**: `migrations/0001_create_benchmarks_table.sql`
+
+**Files Added**:
+- `PRODUCTION_D1_SETUP.md` - Step-by-step D1 setup guide
+- `MANUAL_MIGRATION.sql` - SQL to run in Cloudflare Console
+- `deploy.sh` - Automated deployment script
+- `migrations/0001_create_benchmarks_table.sql` - Database schema
+
+**Testing**:
+1. Upload DILO files → Process with AI → Append to Database
+2. Refresh browser → Data persists! ✨
+3. Search for clients → Find DILOs by filename/client name
+4. All charts automatically load from D1
+
 ### 2026-01-07: Client Naming & Box Plot Enhancements 📊
 
 **Update 4: Client Name Prompt & Box Plot Individual Points**
@@ -164,17 +202,20 @@ Fixed missing sidebar container causing filters to appear on the right side:
 
 ### Storage Services
 
-- **Currently**: In-memory sample data (100 records generated on page load)
-- **Planned**: Cloudflare D1 database for persistent benchmark storage
+- **Production**: Cloudflare D1 Database (`webapp-benchmarks`) for persistent benchmark storage
+- **Local Development**: SQLite database (`.wrangler/state/v3/d1/`) with `--local` flag
 - **Client Data**: Processed in-browser using SheetJS, not persisted (privacy-first approach)
+- **Database Schema**: 25 columns including metadata, value-added metrics, work categories, and timestamps
 
 ### Data Flow
 
-1. **Page Load**: Sample benchmark data generated client-side
+1. **Page Load**: Benchmark data loaded from Cloudflare D1 database (or JSON fallback)
 2. **Filter Selection**: User selects filters in sidebar
 3. **Apply Filters**: Data filtered in JavaScript, charts regenerated
-4. **File Upload**: User uploads Excel file → SheetJS parses → validated → overlaid on charts
-5. **Chart Rendering**: Chart.js creates interactive visualizations comparing benchmark, client, and best practice data
+4. **AI Import**: User uploads Excel files → Smart label-based extraction → AI analysis → Display in table
+5. **Append to Database**: User clicks "Append to Database" → Data saved to D1 → Persists permanently
+6. **Client Search**: Search by filename/client name (comma-separated) → Filter DILOs → Load into charts
+7. **Chart Rendering**: Chart.js creates interactive visualizations comparing benchmark, client, and best practice data
 
 ## User Guide
 
@@ -318,58 +359,72 @@ webapp/
 
 ### Status
 
-- ✅ **Development**: Running on sandbox
-- ⏳ **Production**: Ready to deploy to Cloudflare Pages
+- ✅ **Development**: Running on sandbox with local D1 database
+- ✅ **D1 Database**: Created and configured (`webapp-benchmarks`, ID: `30092dbf-fb94-4094-b178-9c5096787fea`)
+- ⏳ **Production**: Ready to deploy after running migration in Cloudflare Dashboard
 
-### Deployment Commands
+### Quick Deployment Guide
 
+**Option 1: Automated Script (Recommended)**
 ```bash
-# Clean build
+./deploy.sh
+```
+
+**Option 2: Manual Commands**
+```bash
+# Build
 npm run build
 
 # Deploy to Cloudflare Pages
-npm run deploy:prod
-
-# Required: Set up Cloudflare API key first
-# Call setup_cloudflare_api_key tool
-# Then verify: npx wrangler whoami
+npx wrangler pages deploy dist --project-name dilo-benchmarking-platform
 ```
 
-### Next Steps for Production
+### D1 Database Setup (REQUIRED)
 
-1. **Cloudflare Setup**:
-   - Set up Cloudflare API key
-   - Create Pages project: `npx wrangler pages project create webapp`
-   - Deploy: `npm run deploy:prod`
+**⚠️ IMPORTANT**: Before deploying, you must run the migration in Cloudflare Dashboard.
 
-2. **Database Migration** (Optional):
-   - Create D1 database: `npx wrangler d1 create webapp-benchmarks`
-   - Create migrations for benchmark data schema
-   - Update wrangler.jsonc with D1 binding
-   - Migrate sample data to D1
+**Step-by-Step Instructions**: See `PRODUCTION_D1_SETUP.md` for detailed guide.
 
-3. **Authentication** (Optional):
-   - Implement proper login system
-   - Add session management
-   - Protect sensitive routes
+**Quick Steps**:
+1. Go to: https://dash.cloudflare.com → D1 → webapp-benchmarks → Console
+2. Copy SQL from `MANUAL_MIGRATION.sql`
+3. Paste into Console and click "Execute"
+4. Verify: `SELECT name FROM sqlite_master WHERE type='table';` (should see `benchmarks`)
+5. Deploy: `./deploy.sh` or `npm run deploy:prod`
 
-4. **AI Analysis** (Optional):
-   - Add OpenAI API integration
-   - Store API key as Cloudflare secret
-   - Implement analysis endpoint
+**Database Details**:
+- **Name**: `webapp-benchmarks`
+- **ID**: `30092dbf-fb94-4094-b178-9c5096787fea`
+- **Binding**: `DB` (accessible via `c.env.DB` in backend)
+- **Table**: `benchmarks` (25 columns, 7 indexes)
+
+### Verification After Deployment
+
+1. Visit: https://dilo-benchmarking-platform.pages.dev
+2. Login: admin / admin123
+3. AI Import tab → Upload DILO → Process → Append
+4. Refresh browser → Data persists! ✅
+5. Search Clients → Find by filename/client name
 
 ## Features Implemented vs Original
 
 ### ✅ Completed Features
 
-- [x] **Real data loading** from Excel (2,171 benchmark records)
+- [x] **Cloudflare D1 Database**: Persistent benchmark storage across sessions
+- [x] **Smart Label-Based Excel Extraction**: Works with any Excel layout (Supervision, Process, Sales)
+- [x] **AI Import with Fallback**: Graceful degradation when OpenAI API unavailable
+- [x] **Multi-Client Search**: Comma/semicolon separated search terms with OR logic
+- [x] **VA/BVA/NVA Extraction**: Fixed for Format 1 and Format 2 Excel files
+- [x] **Multiple Upload Sessions**: No browser refresh needed between uploads
+- [x] **Chart Label Display**: All percentages shown, even for small bars
+- [x] **Real data loading** from Excel (2,171+ benchmark records from D1)
 - [x] Excel file upload and parsing for client data
 - [x] **Complete data filtering** with all real options:
   - 3 Study Types, 10 Regions, 33 Countries, 30 Industries, 26 Workstreams
 - [x] **Sales DILO codes**: AS, PS, SK, MK, AD, CO, TL, AV (automatically used when Sales study type selected)
 - [x] **Supervision DILO codes**: AS, PS, TR, AD, MW, TL, AV (used for Supervision and Process studies)
 - [x] Work Category Analysis with dynamic code switching based on study type
-- [x] VA vs NVA Analysis
+- [x] VA vs NVA Analysis (now includes BVA - Business Value Added)
 - [x] Process Studies Analysis (PR, RO, DO)
 - [x] Horizontal bar charts (stacked)
 - [x] Pie charts
@@ -386,52 +441,64 @@ npm run deploy:prod
 
 - [ ] Scatter graphs (can be added with Chart.js scatter type)
 - [ ] Histogram overlays (requires custom implementation)
-- [ ] Authentication system (simplified to focus on core functionality)
-- [ ] AI-driven commentary (requires OpenAI API key and backend integration)
-- [ ] Persistent data storage with D1 database (currently loads from JSON files)
-- [ ] "Add to Benchmarks" functionality (requires D1 database setup)
+- [ ] Enhanced authentication system with user roles and permissions
+- [ ] AI-driven commentary enhancements (currently has fallback when API unavailable)
+- [ ] Benchmark report generation for mobile apps (lib/dilo_benchmarks.dart)
 - [ ] Multiple pages/navigation (OBS Benchmark, Digital Maturity Survey)
+- [ ] Data export/import tools for D1 database backup
 
 ### 🔄 Differences from Original
 
-1. ~~**Sample Data**: Uses generated sample data instead of loading from `dilo_data.xlsx`~~ ✅ NOW USES REAL DATA (2,171 records)
+1. ~~**Sample Data**: Uses generated sample data instead of loading from `dilo_data.xlsx`~~ ✅ NOW USES REAL DATA from D1 Database
 2. ~~**Best Practice Data**: Hardcoded instead of loaded from Excel "BP" sheet~~  ✅ NOW LOADS REAL BP DATA
-3. **Authentication**: Removed to simplify initial deployment (can be added later)
-4. **Charting Library**: Uses both Chart.js AND Plotly.js (Plotly for box-whisker plots)
-5. **Processing Location**: Client-side processing instead of server-side (better for Cloudflare Workers)
-6. **Data Storage**: JSON files loaded on startup instead of D1 database (can migrate to D1 later)
+3. ~~**Data Storage**: JSON files loaded on startup instead of D1 database~~ ✅ NOW USES CLOUDFLARE D1 DATABASE
+4. **Authentication**: Simplified cookie-based auth (admin/admin123) instead of complex user management
+5. **Charting Library**: Uses both Chart.js AND Plotly.js (Plotly for box-whisker plots)
+6. **Processing Location**: Client-side Excel processing (SheetJS) + server-side AI analysis (better for Cloudflare Workers)
+7. **Excel Parsing**: Smart label-based extraction instead of fixed cell positions (more flexible)
 
 ## Recommended Next Steps
 
-1. **Add Real Data**:
-   - Create D1 database migration
-   - Import actual benchmark data from Excel files
-   - Update API endpoints to query from D1
+1. ~~**Add Real Data**~~ ✅ COMPLETED - D1 database with persistent storage
+   - ~~Create D1 database migration~~ ✅ Done
+   - ~~Import actual benchmark data from Excel files~~ ✅ AI Import feature
+   - ~~Update API endpoints to query from D1~~ ✅ Backend endpoints ready
 
-2. **Enhance Charts**:
-   - Implement box-and-whisker plots using Plotly.js
-   - Add scatter and histogram views
+2. **Enhance D1 Integration**:
+   - Add data export/import tools for D1 backup
+   - Implement data cleanup/archival features
+   - Add bulk import from CSV files
+
+3. **Benchmark Report Generation**:
+   - Implement Admin Tools endpoint for mobile benchmarks export
+   - Generate `lib/dilo_benchmarks.dart` file for iOS/Android apps
+   - Schedule bi-weekly report generation
+
+4. ~~**Enhance Charts**~~ ✅ COMPLETED
+   - ~~Implement box-and-whisker plots using Plotly.js~~ ✅ Done
+   - Add scatter and histogram views (optional)
    - Make charts more interactive (drill-down, zoom)
 
-3. **Add Authentication**:
-   - Implement login system
-   - Add user roles (admin, viewer)
-   - Protect data upload and modification
+5. **Enhanced Authentication**:
+   - Add user roles (admin, analyst, viewer)
+   - Implement password reset functionality
+   - Add audit logging for data modifications
 
-4. **Integrate AI**:
-   - Add OpenAI API key as Cloudflare secret
-   - Create backend endpoint for AI analysis
-   - Generate contextual insights based on current view and filters
+6. ~~**Integrate AI**~~ ✅ COMPLETED with fallback
+   - ~~Add OpenAI API key as Cloudflare secret~~ ✅ Done (with graceful degradation)
+   - ~~Create backend endpoint for AI analysis~~ ✅ Done
+   - Enhance AI commentary generation
 
-5. **Add Other Modules**:
+7. **Add Other Modules**:
    - OBS Benchmark page
    - Digital Maturity Survey page
    - Navigation system between modules
 
-6. **Performance Optimization**:
+8. **Performance Optimization**:
    - Add caching for benchmark data
-   - Optimize chart rendering
+   - Optimize chart rendering for large datasets
    - Add loading states and progress indicators
+   - Implement pagination for large result sets
 
 ## License
 
@@ -442,7 +509,7 @@ This software and data is proprietary and confidential. Unauthorized copying of 
 
 ## Last Updated
 
-2026-01-08
+2026-01-12 - Added Cloudflare D1 persistent storage, smart label-based Excel extraction, multi-client search, and production deployment guides
 
 ---
 
