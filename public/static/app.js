@@ -40,10 +40,10 @@ function searchClients() {
     }
     
     // Split search text by comma or semicolon to support multiple terms
-    // Examples: "FIF, Finatra" or "FIF; Finatra" or "FIF,Finatra"
+    // Examples: "Company A, Company B" or "Company A; Company B" or "Company A,Company B"
     const searchTerms = searchText
         .split(/[,;]/)  // Split by comma or semicolon
-        .map(term => term.trim())  // Trim whitespace
+        .map(term => term.trim().toLowerCase())  // Trim whitespace and convert to lowercase
         .filter(term => term.length >= 2);  // Only keep terms with 2+ chars
     
     if (searchTerms.length === 0) {
@@ -53,12 +53,21 @@ function searchClients() {
     
     console.log('🔍 Searching for clients with terms:', searchTerms);
     
-    // Search in PATH column of benchmark data - match ANY search term
+    // Debug: Show sample PATH values from benchmark data
+    if (benchmarkData.length > 0) {
+        const samplePaths = benchmarkData.slice(0, 10).map(r => r.PATH).filter(p => p);
+        console.log('  📋 Sample PATH values in database:', samplePaths);
+    }
+    
+    // Search in PATH column of benchmark data - match ANY search term (OR logic)
     clientSearchResults = benchmarkData.filter(row => {
         const path = (row.PATH || '').toLowerCase();
         // Return true if path contains ANY of the search terms
-        return searchTerms.some(term => path.includes(term));
+        const matches = searchTerms.some(term => path.includes(term));
+        return matches;
     });
+    
+    console.log(`  ✅ Found ${clientSearchResults.length} DILOs matching ANY of the search terms`);
     
     // Group by PATH and show unique clients
     const uniquePaths = [...new Set(clientSearchResults.map(r => r.PATH))];
