@@ -267,7 +267,7 @@ export function renderAppPage(username: string, role: string) {
                     Work Category Analysis
                 </button>
                 <button onclick="showTab('vaNva')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="vaNva">
-                    VA vs NVA Analysis
+                    Value Added Analysis (VA/BVA/NVA)
                 </button>
                 <button onclick="showTab('process')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="process">
                     Process Studies
@@ -325,7 +325,7 @@ export function renderAppPage(username: string, role: string) {
         <!-- VA vs NVA Tab -->
         <div id="vaNvaTab" class="tab-content">
             <div class="mb-4">
-                <label class="block text-sm font-medium mb-1">VA vs NVA View</label>
+                <label class="block text-sm font-medium mb-1">Value Added View</label>
                 <select id="vaNvaView" onchange="updateVaNvaView()" class="p-2 border rounded">
                     <option value="horizontal">Horizontal Box Graph</option>
                     <option value="pie">Pie Chart</option>

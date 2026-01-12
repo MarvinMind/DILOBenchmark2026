@@ -230,8 +230,9 @@ function getFilterDescription() {
 }
 
 const vaNvaColors = {
-    'VA': 'rgb(0,255,0)',
-    'NVA': 'rgb(255,0,0)'
+    'VA': 'rgb(0,255,0)',      // Green - Value Added
+    'BVA': 'rgb(0,191,255)',   // DeepSkyBlue - Business Value Added
+    'NVA': 'rgb(255,0,0)'      // Red - Non-Value Added
 };
 
 const processColors = {
@@ -893,7 +894,7 @@ function updateWorkView() {
 // Update VA vs NVA charts
 function updateVaNvaView() {
     const view = document.getElementById('vaNvaView')?.value || 'horizontal';
-    const vaNvaColumns = ['VA', 'NVA'];
+    const vaNvaColumns = ['VA', 'BVA', 'NVA'];
     
     const filtered = filterData(benchmarkData).filter(row => row.TYPE !== 'Process');
     const benchAvg = calculateAverages(filtered, vaNvaColumns);
@@ -904,7 +905,7 @@ function updateVaNvaView() {
         const vaNvaChartsDiv = document.getElementById('vaNvaCharts');
         if (vaNvaChartsDiv) {
             vaNvaChartsDiv.innerHTML = `
-                <h3 class="text-xl font-semibold mb-6">VA vs NVA Distribution</h3>
+                <h3 class="text-xl font-semibold mb-6">Value Added Distribution (VA / BVA / NVA)</h3>
                 
                 <div class="chart-card mb-6">
                     <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
@@ -948,7 +949,7 @@ function updateVaNvaView() {
         const vaNvaChartsDiv = document.getElementById('vaNvaCharts');
         if (vaNvaChartsDiv) {
             vaNvaChartsDiv.innerHTML = `
-                <h3 class="text-xl font-semibold mb-6">VA vs NVA Distribution</h3>
+                <h3 class="text-xl font-semibold mb-6">Value Added Distribution (VA / BVA / NVA)</h3>
                 <div class="chart-grid">
                     <div class="chart-card">
                         <h4 class="chart-title">Benchmark - ${filterDesc}</h4>
@@ -1600,17 +1601,26 @@ async function generateAIAnalysis() {
             };
         }
         
+        // Prepare request data with serializable filters
+        const requestData = {
+            filters: {
+                type: Array.isArray(currentFilters.type) ? currentFilters.type.join(', ') : currentFilters.type,
+                region: Array.isArray(currentFilters.region) ? currentFilters.region.join(', ') : currentFilters.region,
+                country: Array.isArray(currentFilters.country) ? currentFilters.country.join(', ') : currentFilters.country,
+                industry: Array.isArray(currentFilters.industry) ? currentFilters.industry.join(', ') : currentFilters.industry,
+                workstream: Array.isArray(currentFilters.workstream) ? currentFilters.workstream.join(', ') : currentFilters.workstream
+            },
+            benchmarkStats: benchmarkStats,
+            clientStats: clientStats
+        };
+        
         // Call backend API
         const response = await fetch('/api/analysis/commentary', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                filters: currentFilters,
-                benchmarkStats: benchmarkStats,
-                clientStats: clientStats
-            })
+            body: JSON.stringify(requestData)
         });
         
         if (!response.ok) {
@@ -1976,6 +1986,7 @@ async function processAIImport() {
                     'INDUSTRY 2': '',
                     PATH: file.name,  // Set to filename, user can edit manually
                     VA: totals.VA.toFixed(2),
+                    BVA: totals.BVA.toFixed(2),
                     NVA: totals.NVA.toFixed(2),
                     AS: totals.AS.toFixed(2),
                     PS: totals.PS.toFixed(2),
@@ -2258,6 +2269,7 @@ function compareImportedData() {
         TL: parseFloat(dilo.TL) || 0,
         AV: parseFloat(dilo.AV) || 0,
         VA: parseFloat(dilo.VA) || 0,
+        BVA: parseFloat(dilo.BVA) || 0,
         NVA: parseFloat(dilo.NVA) || 0,
         PR: parseFloat(dilo.PR) || 0,
         RO: parseFloat(dilo.RO) || 0,
