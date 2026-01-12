@@ -579,6 +579,7 @@ export function renderAppPage(username: string, role: string) {
                                 <th class="p-2 border">INDUSTRY 2</th>
                                 <th class="p-2 border">PATH</th>
                                 <th class="p-2 border">VA</th>
+                                <th class="p-2 border">BVA</th>
                                 <th class="p-2 border">NVA</th>
                                 <th class="p-2 border">AS</th>
                                 <th class="p-2 border">PS</th>

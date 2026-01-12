@@ -1893,6 +1893,10 @@ async function processAIImport() {
                         totals.VA = parseFloat(chartsData[4][3]) || 0;
                         // Row 6 (index 5): NVA - value at column 3
                         totals.NVA = parseFloat(chartsData[5][3]) || 0;
+                        // Row 7 (index 6): BVA - value at column 3
+                        if (chartsData.length > 7) {
+                            totals.BVA = parseFloat(chartsData[6][3]) || 0;
+                        }
                     }
                     
                     // Study-specific data (rows 5-11, code at offset+1, value at offset+3)
@@ -2147,6 +2151,7 @@ function displayImportedDilos() {
             <td class="p-2 border"><input type="text" class="w-full p-1 border rounded text-xs" value="${dilo['INDUSTRY 2']}" onchange="updateImportedDilo(${index}, 'INDUSTRY 2', this.value)" style="min-width: 100px;" /></td>
             <td class="p-2 border"><input type="text" class="w-full p-1 border rounded text-xs" value="${dilo.PATH}" onchange="updateImportedDilo(${index}, 'PATH', this.value)" style="min-width: 150px;" /></td>
             <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.VA}" onchange="updateImportedDilo(${index}, 'VA', this.value)" style="min-width: 60px;" /></td>
+            <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.BVA}" onchange="updateImportedDilo(${index}, 'BVA', this.value)" style="min-width: 60px;" /></td>
             <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.NVA}" onchange="updateImportedDilo(${index}, 'NVA', this.value)" style="min-width: 60px;" /></td>
             <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.AS}" onchange="updateImportedDilo(${index}, 'AS', this.value)" style="min-width: 60px;" /></td>
             <td class="p-2 border"><input type="number" step="0.01" class="w-full p-1 border rounded text-xs" value="${dilo.PS}" onchange="updateImportedDilo(${index}, 'PS', this.value)" style="min-width: 60px;" /></td>
