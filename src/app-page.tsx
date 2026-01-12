@@ -226,14 +226,14 @@ export function renderAppPage(username: string, role: string) {
             <p class="text-xs text-gray-600 mb-2">Search for specific clients in the benchmark database by name</p>
             <p class="text-xs text-blue-600 mb-3">
                 <i class="fas fa-info-circle mr-1"></i>
-                Tip: Use comma or semicolon to search multiple clients (e.g., "FIF, Finatra")
+                Tip: Use comma or semicolon to search multiple clients (e.g., "Company A, Company B")
             </p>
             
             <div class="mb-3">
                 <input 
                     type="text" 
                     id="clientSearchInput" 
-                    placeholder="Enter client name(s), e.g., FIF, Finatra" 
+                    placeholder="Enter client name(s), e.g., Company A, Company B" 
                     class="w-full p-2 border rounded text-sm"
                     onkeyup="searchClients()"
                 />
