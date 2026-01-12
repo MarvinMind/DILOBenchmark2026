@@ -568,11 +568,13 @@ function createStackedBarChart(canvasId, data, colors, labels) {
                     }
                 },
                 datalabels: {
-                    display: function(context) {
-                        // Only show if value > 3%
-                        return context.dataset.data[0] > 3;
-                    },
+                    display: true,  // Always show labels, even for small values
                     color: function(context) {
+                        const value = context.dataset.data[0];
+                        // For very small values (<3%), use contrasting color that overlaps into next bar
+                        if (value < 3) {
+                            return '#000';  // Black for small labels
+                        }
                         // Use black for light colors, white for dark colors
                         const bgColor = context.dataset.backgroundColor;
                         // Simple heuristic: use white for darker colors
@@ -591,7 +593,8 @@ function createStackedBarChart(canvasId, data, colors, labels) {
                         return value.toFixed(1) + '%';
                     },
                     anchor: 'center',
-                    align: 'center'
+                    align: 'center',
+                    clip: false  // Allow labels to overflow bar boundaries
                 }
             },
             scales: {
@@ -2026,37 +2029,51 @@ async function processAIImport() {
             }
             
             // Send to backend for AI analysis
-            const response = await fetch('/api/import/analyze', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    filename: file.name,
-                    extractedData: {
-                        studyType: studyType,
-                        date: dateValue,
-                        totalObservations: diloData.length - 10,
-                        sampleObservations: sampleObservations
+            let aiSuggestions = {
+                region: '',
+                country: '',
+                workstream: '',
+                industry: '',
+                confidence: 'Low',
+                rationale: 'AI analysis not available'
+            };
+            
+            try {
+                const response = await fetch('/api/import/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        filename: file.name,
+                        extractedData: {
+                            studyType: studyType,
+                            date: dateValue,
+                            totalObservations: diloData.length - 10,
+                            sampleObservations: sampleObservations
+                        }
+                    })
+                });
+                
+                if (response.ok) {
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        const result = await response.json();
+                        if (result.success) {
+                            aiSuggestions = result.data.aiSuggestions;
+                        } else {
+                            console.warn('AI analysis returned unsuccessful result:', result.message);
+                        }
+                    } else {
+                        console.warn('AI analysis returned non-JSON response, skipping AI suggestions');
                     }
-                })
-            });
-            
-            if (!response.ok) {
-                const errorText = await response.text();
-                console.error('AI Import API error:', errorText);
-                throw new Error(`AI analysis failed (${response.status}): ${errorText.substring(0, 200)}`);
+                } else {
+                    console.warn('AI analysis request failed with status:', response.status);
+                }
+            } catch (aiError) {
+                console.warn('AI analysis failed, continuing without AI suggestions:', aiError.message);
             }
             
-            const contentType = response.headers.get('content-type');
-            if (!contentType || !contentType.includes('application/json')) {
-                const text = await response.text();
-                console.error('Non-JSON response:', text.substring(0, 500));
-                throw new Error(`Expected JSON response but got: ${contentType}. Response starts with: ${text.substring(0, 100)}`);
-            }
-            
-            const result = await response.json();
-            
-            if (result.success) {
-                const aiSuggestions = result.data.aiSuggestions;
+            // Continue processing even if AI analysis fails
+            {
                 
                 // INTELLIGENT TYPE DETECTION:
                 // Override studyType based on which data codes are present
