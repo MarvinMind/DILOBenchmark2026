@@ -367,4 +367,99 @@ Format your response in HTML with appropriate headings and styling.`;
   }
 });
 
+// Benchmark Export API for Mobile App
+app.get('/api/benchmarks/export', requireAuth, async (c) => {
+  try {
+    // In production, this would query the D1 database
+    // For now, return a hardcoded structure showing the format
+    
+    const dartCode = `// lib/dilo_benchmarks.dart
+// Generated on: ${new Date().toISOString()}
+// This file is auto-generated. Do not edit manually.
+
+// --- VA vs NVA vs BVA BENCHMARKS ---
+const Map<String, double> benchmarkVAvsNVAAllIndustry = {
+  'VA': 53.3,
+  'BVA': 0.0,  // Business Value Added - update as data becomes available
+  'NVA': 46.7,
+};
+
+const Map<String, double> benchmarkVAvsNVABestPractice = {
+  'VA': 84.1,
+  'BVA': 0.0,  // Business Value Added - update as data becomes available
+  'NVA': 15.9,
+};
+
+// --- SUPERVISION DILO BENCHMARKS ---
+const Map<String, double> benchmarkSupervisionAmalgamated = {
+  'AS': 9.9,   // Active Supervision
+  'PS': 18.7,  // Passive Supervision
+  'TR': 1.0,   // Training
+  'AD': 28.0,  // Administration
+  'MW': 8.1,   // Manual Work
+  'TL': 15.1,  // Travelling
+  'AV': 19.1,  // Available
+};
+
+const Map<String, double> benchmarkSupervisionBestPractice = {
+  'AS': 18.9,
+  'PS': 29.6,
+  'TR': 5.0,
+  'AD': 15.0,
+  'MW': 0.0,
+  'TL': 16.1,
+  'AV': 16.9,
+};
+
+// --- PROCESS STUDY BENCHMARKS ---
+const Map<String, double> benchmarkProcessAmalgamated = {
+  'PR': 35.7,  // Productive/Processing
+  'RO': 27.1,  // Routine/Support
+  'DO': 37.2,  // Downtime
+};
+
+const Map<String, double> benchmarkProcessBestPractice = {
+  'PR': 69.9,
+  'RO': 25.0,
+  'DO': 15.0,
+};
+
+// --- SALES DILO BENCHMARKS ---
+const Map<String, double> benchmarkSalesAmalgamated = {
+  'AS': 8.5,   // Active Supervision
+  'PS': 15.2,  // Passive Supervision
+  'SK': 12.0,  // Selling
+  'MK': 8.5,   // Marketing
+  'AD': 25.0,  // Administration
+  'CO': 10.8,  // Communication
+  'TL': 20.0,  // Travelling
+};
+
+const Map<String, double> benchmarkSalesBestPractice = {
+  'AS': 15.0,
+  'PS': 25.0,
+  'SK': 20.0,
+  'MK': 12.0,
+  'AD': 10.0,
+  'CO': 8.0,
+  'TL': 10.0,
+};
+`;
+
+    return new Response(dartCode, {
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="dilo_benchmarks.dart"'
+      }
+    });
+    
+  } catch (error: any) {
+    console.error('Benchmark export error:', error);
+    return c.json({ 
+      success: false, 
+      message: error.message || 'Failed to export benchmarks' 
+    }, 500);
+  }
+});
+
 export default app;

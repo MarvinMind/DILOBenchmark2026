@@ -113,6 +113,32 @@ function clearClientSearch() {
     clientSearchResults = [];
 }
 
+// Export benchmarks for mobile app
+async function exportBenchmarksForMobile() {
+    try {
+        const response = await fetch('/api/benchmarks/export');
+        
+        if (!response.ok) {
+            throw new Error(`Failed to export benchmarks: ${response.statusText}`);
+        }
+        
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dilo_benchmarks.dart';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        alert('Benchmark file downloaded successfully! Place this file in your mobile app\'s lib/ directory.');
+    } catch (error) {
+        console.error('Export error:', error);
+        alert(`Error exporting benchmarks: ${error.message}`);
+    }
+}
+
 // Helper function to update all client chart titles
 function updateClientChartTitles() {
     const titles = ['workClientTitle', 'vaNvaClientTitle', 'processClientTitle'];
@@ -934,15 +960,34 @@ function updateVaNvaView() {
         createStackedBarChart('vaNvaBenchmarkChart', benchPerc, vaNvaColors, {});
         
         if (clientData) {
+            console.log('VA/BVA/NVA View - clientData exists:', clientData.length, 'records');
+            console.log('VA/BVA/NVA View - Sample client data:', clientData[0]);
+            
             // Include ALL study types (Process, Supervision, Sales all have VA/BVA/NVA)
             const clientFiltered = filterData(clientData);
+            console.log('VA/BVA/NVA View - After filterData:', clientFiltered.length, 'records');
+            
             if (clientFiltered.length > 0) {
+                console.log('VA/BVA/NVA View - vaNvaColumns:', vaNvaColumns);
                 const clientAvg = calculateAverages(clientFiltered, vaNvaColumns);
-                const clientPerc = calculatePercentages(clientAvg, vaNvaColumns);
                 console.log('VA/BVA/NVA View - Client averages:', clientAvg);
+                const clientPerc = calculatePercentages(clientAvg, vaNvaColumns);
                 console.log('VA/BVA/NVA View - Client percentages:', clientPerc);
-                createStackedBarChart('vaNvaClientChart', clientPerc, vaNvaColors, {});
+                
+                // Check if all percentages are zero or NaN
+                const hasValidData = Object.values(clientPerc).some(v => v > 0 && !isNaN(v));
+                console.log('VA/BVA/NVA View - Has valid percentage data:', hasValidData);
+                
+                if (hasValidData) {
+                    createStackedBarChart('vaNvaClientChart', clientPerc, vaNvaColors, {});
+                } else {
+                    console.error('VA/BVA/NVA View - No valid percentage data to chart!');
+                }
+            } else {
+                console.warn('VA/BVA/NVA View - No records after filtering!');
             }
+        } else {
+            console.log('VA/BVA/NVA View - No clientData available');
         }
         
         const bp = getBestPracticeForFilters();

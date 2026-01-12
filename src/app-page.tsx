@@ -251,6 +251,19 @@ export function renderAppPage(username: string, role: string) {
                 </button>
             </div>
         </div>
+        
+        <hr class="my-6">
+        
+        <!-- Admin Tools Section -->
+        <div class="mb-6">
+            <h3 class="font-semibold mb-3">Admin Tools</h3>
+            <p class="text-xs text-gray-600 mb-3">Export benchmarks for mobile app integration</p>
+            
+            <button onclick="exportBenchmarksForMobile()" class="w-full bg-purple-600 text-white p-2 rounded hover:bg-purple-700 text-sm">
+                <i class="fas fa-download mr-2"></i>Export Mobile Benchmarks
+            </button>
+            <p class="text-xs text-gray-500 mt-2">Downloads dilo_benchmarks.dart file for iOS/Android app</p>
+        </div>
     </div>
 
     <!-- Sidebar Toggle Button -->
