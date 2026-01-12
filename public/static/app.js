@@ -1563,7 +1563,11 @@ async function generateAIAnalysis() {
     try {
         // Gather current data statistics
         const filtered = filterData(benchmarkData);
-        const studyType = currentFilters.type.includes('Sales') ? 'Sales' : 'Supervision';
+        
+        // Handle currentFilters.type as array (from multi-select filters)
+        const typeArray = Array.isArray(currentFilters.type) ? currentFilters.type : [currentFilters.type];
+        const studyType = typeArray.some(t => t === 'Sales') ? 'Sales' : 'Supervision';
+        
         const config = getWorkCategoryConfig(studyType);
         const columns = config.columns;
         
@@ -1612,7 +1616,17 @@ async function generateAIAnalysis() {
         if (!response.ok) {
             const errorText = await response.text();
             console.error('API response error:', errorText);
-            throw new Error(`Server returned ${response.status}: ${errorText.substring(0, 100)}`);
+            
+            // Display detailed error in UI
+            analysisDiv.innerHTML = `
+                <div class="bg-red-50 border border-red-200 rounded p-4">
+                    <h4 class="text-red-800 font-semibold mb-2">Server Error (${response.status})</h4>
+                    <p class="text-red-700 text-sm mb-2">The server returned an error:</p>
+                    <pre class="text-xs bg-white p-2 rounded border overflow-auto max-h-40">${errorText.substring(0, 500)}</pre>
+                    <p class="text-red-600 text-xs mt-2">Please check that the OpenAI API key is configured in Cloudflare environment variables.</p>
+                </div>
+            `;
+            return;
         }
         
         const result = await response.json();
@@ -1620,12 +1634,26 @@ async function generateAIAnalysis() {
         if (result.success) {
             analysisDiv.innerHTML = result.commentary;
         } else {
-            analysisDiv.innerHTML = `<p class="text-red-600">Error: ${result.message}</p>`;
+            analysisDiv.innerHTML = `
+                <div class="bg-red-50 border border-red-200 rounded p-4">
+                    <h4 class="text-red-800 font-semibold mb-2">Analysis Failed</h4>
+                    <p class="text-red-700">${result.message}</p>
+                </div>
+            `;
         }
         
     } catch (error) {
         console.error('AI analysis error:', error);
-        analysisDiv.innerHTML = `<p class="text-red-600">Error generating analysis: ${error.message}</p>`;
+        analysisDiv.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded p-4">
+                <h4 class="text-red-800 font-semibold mb-2">Error Generating Analysis</h4>
+                <p class="text-red-700 mb-2">${error.message}</p>
+                <details class="mt-2">
+                    <summary class="text-sm text-red-600 cursor-pointer">Technical Details</summary>
+                    <pre class="text-xs bg-white p-2 rounded border mt-2 overflow-auto max-h-40">${error.stack || error.toString()}</pre>
+                </details>
+            </div>
+        `;
     }
 }
 
