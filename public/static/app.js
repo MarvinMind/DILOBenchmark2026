@@ -1964,12 +1964,24 @@ async function processAIImport() {
                     }
                     
                 } else if (formatType === 2) {
-                    // Format 2: Row-based (headers in row 10, data in rows 14+)
-                    // VALUE ADDED data (columns O-R, indices 14-17, rows 6-8)
+                    console.log('✅ Using Format 2 (Row-based) to extract VA/BVA/NVA');
+                    // Format 2: Row-based (headers in row 10, data in rows 6-8)
+                    // VALUE ADDED data is at studyColumnOffset + 2 (same as other values)
                     if (chartsData.length > 7) {
-                        totals.VA = parseFloat(chartsData[5][16]) || 0;
-                        totals.BVA = parseFloat(chartsData[6][16]) || 0;
-                        totals.NVA = parseFloat(chartsData[7][16]) || 0;
+                        const vaCol = studyColumnOffset + 2;
+                        const vaValue = parseFloat(chartsData[5][vaCol]) || 0;
+                        console.log(`  ✅ VA: chartsData[5][${vaCol}] = ${chartsData[5][vaCol]} → ${vaValue}`);
+                        totals.VA = vaValue;
+                        
+                        const bvaValue = parseFloat(chartsData[6][vaCol]) || 0;
+                        console.log(`  ✅ BVA: chartsData[6][${vaCol}] = ${chartsData[6][vaCol]} → ${bvaValue}`);
+                        totals.BVA = bvaValue;
+                        
+                        const nvaValue = parseFloat(chartsData[7][vaCol]) || 0;
+                        console.log(`  ✅ NVA: chartsData[7][${vaCol}] = ${chartsData[7][vaCol]} → ${nvaValue}`);
+                        totals.NVA = nvaValue;
+                        
+                        console.log(`  📊 Final totals: VA=${totals.VA}, BVA=${totals.BVA}, NVA=${totals.NVA}`);
                     }
                     
                     // Study-specific data (rows 14+, code at offset, value at offset+2)
