@@ -1609,6 +1609,12 @@ async function generateAIAnalysis() {
             })
         });
         
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('API response error:', errorText);
+            throw new Error(`Server returned ${response.status}: ${errorText.substring(0, 100)}`);
+        }
+        
         const result = await response.json();
         
         if (result.success) {
@@ -1902,25 +1908,32 @@ async function processAIImport() {
                 // Check for Process Study indicators (PR, RO, DO codes)
                 const hasProcessCodes = totals.PR > 0 || totals.RO > 0 || totals.DO > 0;
                 
-                // Check for Supervision/Sales indicators (AS, PS, TR, etc.)
+                // Check for Supervision indicators (AS, PS, TR, etc.)
                 const hasSupervisionCodes = totals.AS > 0 || totals.PS > 0 || totals.TR > 0 || 
                                            totals.AD > 0 || totals.MW > 0 || totals.TL > 0;
                 
-                // Check for Sales indicators (SK, MK, CO codes)
+                // Check for Sales-specific indicators (SK, MK, CO codes)
                 const hasSalesCodes = totals.SK > 0 || totals.MK > 0 || totals.CO > 0;
                 
-                // Determine type based on data codes (override cell I2 if needed)
+                // Determine type based on data codes (priority order matters)
+                // 1. Check for Process Study (exclusive - no supervision/sales codes)
                 if (hasProcessCodes && !hasSupervisionCodes && !hasSalesCodes) {
                     detectedType = 'Process';
-                    console.log('Detected TYPE: Process (based on PR/RO/DO codes)');
-                } else if (hasSalesCodes) {
+                    console.log('✅ Detected TYPE: Process (has PR/RO/DO, no supervision/sales codes)');
+                }
+                // 2. Check for Sales Study (has sales-specific codes)
+                else if (hasSalesCodes && hasSupervisionCodes) {
                     detectedType = 'Sales';
-                    console.log('Detected TYPE: Sales (based on SK/MK/CO codes)');
-                } else if (hasSupervisionCodes) {
+                    console.log('✅ Detected TYPE: Sales (has SK/MK/CO codes with supervision codes)');
+                }
+                // 3. Check for pure Supervision Study
+                else if (hasSupervisionCodes && !hasSalesCodes && !hasProcessCodes) {
                     detectedType = 'Supervision';
-                    console.log('Detected TYPE: Supervision (based on AS/PS/TR/etc codes)');
-                } else {
-                    console.log(`Using TYPE from cell I2: ${studyType}`);
+                    console.log('✅ Detected TYPE: Supervision (has AS/PS/TR/etc, no sales/process codes)');
+                }
+                // 4. Fallback to cell I2 value if detection unclear
+                else {
+                    console.log(`⚠️ Using TYPE from cell I2: ${studyType} (codes: PR=${totals.PR}, RO=${totals.RO}, DO=${totals.DO}, AS=${totals.AS}, PS=${totals.PS}, SK=${totals.SK}, MK=${totals.MK}, CO=${totals.CO})`);
                 }
                 
                 // Create a DILO entry with AI suggestions
