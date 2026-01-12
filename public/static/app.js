@@ -2139,6 +2139,9 @@ async function processAIImport() {
     progressDiv.classList.add('hidden');
     processBtn.disabled = false;
     
+    // Clear file input to allow re-upload
+    fileInput.value = '';
+    
     // Display results
     displayImportedDilos();
 }
