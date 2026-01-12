@@ -45,9 +45,12 @@
 - ✅ **All DILO Types Supported**: Supervision, Process, AND Sales DILOs now work perfectly
 
 **Setup Required**:
-1. Create D1 database in Cloudflare Dashboard (already created: `webapp-benchmarks`)
-2. Run migration SQL in Console (see `PRODUCTION_D1_SETUP.md`)
-3. Deploy to production: `./deploy.sh` or `npm run deploy:prod`
+1. ✅ D1 database created: `webapp-benchmarks`
+2. ✅ Migration applied in Cloudflare Console
+3. ⏳ **Set up automatic deployment**: See `QUICK_AUTO_DEPLOY_SETUP.md` (5 minutes)
+   - Add GitHub secrets (Account ID + API Token)
+   - Create workflow file via GitHub web UI
+   - **Result**: Auto-deploy on every push! 🚀
 
 **Database Details**:
 - **Name**: `webapp-benchmarks`
