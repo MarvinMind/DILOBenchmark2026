@@ -1850,6 +1850,34 @@ async function processAIImport() {
             // Parse CHARTS sheet as JSON array
             const chartsData = XLSX.utils.sheet_to_json(chartsSheet, { header: 1 });
             
+            // Helper function to find value by searching for label
+            function findValueByLabel(data, labelPatterns, valueOffset = 1) {
+                for (let rowIdx = 0; rowIdx < data.length; rowIdx++) {
+                    const row = data[rowIdx];
+                    if (!row) continue;
+                    
+                    for (let colIdx = 0; colIdx < row.length; colIdx++) {
+                        const cellValue = String(row[colIdx] || '').trim().toUpperCase();
+                        
+                        // Check if cell matches any label pattern
+                        for (const pattern of labelPatterns) {
+                            if (cellValue === pattern.toUpperCase() || 
+                                cellValue.includes(pattern.toUpperCase())) {
+                                // Found label, look for numeric value in adjacent cells
+                                for (let offset = 1; offset <= 5; offset++) {
+                                    const valueCell = row[colIdx + offset];
+                                    if (typeof valueCell === 'number' && valueCell > 0) {
+                                        console.log(`  ✅ Found ${pattern}: ${valueCell} at row ${rowIdx + 1}, col ${colIdx + offset + 1}`);
+                                        return valueCell;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                return 0;
+            }
+            
             // DEBUG: Show first 10 rows of CHARTS sheet
             console.log('📊 CHARTS Sheet Structure (first 10 rows):');
             for (let i = 0; i < Math.min(10, chartsData.length); i++) {
@@ -1858,6 +1886,43 @@ async function processAIImport() {
             console.log(`  Total rows: ${chartsData.length}`);
             console.log(`  studyType from I2: "${studyType}"`);
             
+            // =============================================
+            // SMART LABEL-BASED EXTRACTION
+            // =============================================
+            // Instead of assuming fixed formats, search for labels and extract adjacent values
+            console.log('🔍 Using intelligent label-based extraction...');
+            
+            // Extract VA/BVA/NVA by searching for labels
+            totals.VA = findValueByLabel(chartsData, ['VA', 'Value Added Activity']);
+            totals.BVA = findValueByLabel(chartsData, ['BVA', 'Business Value Added']);
+            totals.NVA = findValueByLabel(chartsData, ['NVA', 'Non-Value Added Activity', 'Non Value Added Activity']);
+            
+            // Extract work category codes by searching for labels
+            totals.AS = findValueByLabel(chartsData, ['AS', 'Active Supervision', 'Active Sales']);
+            totals.PS = findValueByLabel(chartsData, ['PS', 'Passive Supervision', 'Passive Sales']);
+            totals.TR = findValueByLabel(chartsData, ['TR', 'Training']);
+            totals.AD = findValueByLabel(chartsData, ['AD', 'Administration']);
+            totals.MW = findValueByLabel(chartsData, ['MW', 'Manual Work']);
+            totals.TL = findValueByLabel(chartsData, ['TL', 'Traveling', 'Travel']);
+            totals.AV = findValueByLabel(chartsData, ['AV', 'Available']);
+            totals.BR = findValueByLabel(chartsData, ['BR', 'Break']);
+            
+            // Process Study codes
+            totals.PR = findValueByLabel(chartsData, ['PR', 'P', 'Productive']);
+            totals.RO = findValueByLabel(chartsData, ['RO', 'SU', 'S', 'Support', 'Routine']);
+            totals.DO = findValueByLabel(chartsData, ['DO', 'D', 'Downtime']);
+            
+            // Sales Study codes
+            totals.SK = findValueByLabel(chartsData, ['SK', 'Product/Service Related', 'Service Related']);
+            totals.MK = findValueByLabel(chartsData, ['MK', 'Marketing & Merchandising', 'Marketing']);
+            totals.CO = findValueByLabel(chartsData, ['CO', 'Collections & Payments', 'Collections']);
+            
+            console.log(`📊 Extracted values: VA=${totals.VA}, BVA=${totals.BVA}, NVA=${totals.NVA}`);
+            console.log(`📊 Work categories: AS=${totals.AS}, PS=${totals.PS}, TR=${totals.TR}, AD=${totals.AD}, MW=${totals.MW}, TL=${totals.TL}, AV=${totals.AV}`);
+            console.log(`📊 Sales categories: SK=${totals.SK}, MK=${totals.MK}, CO=${totals.CO}`);
+            console.log(`📊 Process categories: PR=${totals.PR}, RO=${totals.RO}, DO=${totals.DO}`);
+            
+            // OLD FORMAT DETECTION (keeping for backwards compatibility if label search fails)
             // CHARTS sheet has two possible formats:
             // Format 1: Headers in row 1, data in rows 5-11 (column-based)
             // Format 2: Headers in row 10, data in rows 14+ (row-based with side-by-side blocks)
