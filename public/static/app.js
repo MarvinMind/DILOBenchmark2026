@@ -1847,6 +1847,14 @@ async function processAIImport() {
             // Parse CHARTS sheet as JSON array
             const chartsData = XLSX.utils.sheet_to_json(chartsSheet, { header: 1 });
             
+            // DEBUG: Show first 10 rows of CHARTS sheet
+            console.log('📊 CHARTS Sheet Structure (first 10 rows):');
+            for (let i = 0; i < Math.min(10, chartsData.length); i++) {
+                console.log(`  Row ${i + 1}:`, chartsData[i]);
+            }
+            console.log(`  Total rows: ${chartsData.length}`);
+            console.log(`  studyType from I2: "${studyType}"`);
+            
             // CHARTS sheet has two possible formats:
             // Format 1: Headers in row 1, data in rows 5-11 (column-based)
             // Format 2: Headers in row 10, data in rows 14+ (row-based with side-by-side blocks)
@@ -1856,12 +1864,15 @@ async function processAIImport() {
             let formatType = 0; // 0=unknown, 1=column-based, 2=row-based
             
             // Try Format 1: Check row 1 for study type header (e.g., "SUPERVISION DILO")
+            console.log('🔍 Checking Format 1 (row 1 for study type header)...');
             if (chartsData.length > 0) {
                 const row1 = chartsData[0];
+                console.log('  Row 1:', row1);
                 for (let col = 0; col < row1.length; col++) {
                     const cellValue = String(row1[col] || '').trim().toUpperCase();
                     // Match patterns like "SUPERVISION DILO", "SALES DILO", "PROCESS DILO"
                     if (cellValue.includes(studyType.toUpperCase())) {
+                        console.log(`  ✅ Found "${studyType}" at column ${col}: "${cellValue}"`);
                         studyColumnOffset = col;
                         foundStudyType = true;
                         formatType = 1;
@@ -1869,31 +1880,39 @@ async function processAIImport() {
                     }
                 }
             }
+            if (!foundStudyType) {
+                console.log('  ❌ Format 1 not detected');
+            }
             
             // Try Format 2: Check row 10 for study type header
-            if (!foundStudyType && chartsData.length > 9) {
-                const row10 = chartsData[9];
-                for (let col = 0; col < row10.length; col++) {
-                    const cellValue = String(row10[col] || '').trim().toUpperCase();
-                    if (cellValue === studyType.toUpperCase()) {
-                        studyColumnOffset = col;
-                        foundStudyType = true;
-                        formatType = 2;
-                        break;
+            if (!foundStudyType) {
+                console.log('🔍 Checking Format 2 (row 10 for study type header)...');
+                if (chartsData.length > 9) {
+                    const row10 = chartsData[9];
+                    console.log('  Row 10:', row10);
+                    for (let col = 0; col < row10.length; col++) {
+                        const cellValue = String(row10[col] || '').trim().toUpperCase();
+                        if (cellValue === studyType.toUpperCase()) {
+                            console.log(`  ✅ Found "${studyType}" at column ${col}: "${cellValue}"`);
+                            studyColumnOffset = col;
+                            foundStudyType = true;
+                            formatType = 2;
+                            break;
+                        }
                     }
+                }
+                if (!foundStudyType) {
+                    console.log('  ❌ Format 2 not detected');
                 }
             }
             
+            console.log(`📋 Format Detection Result: formatType=${formatType}, studyColumnOffset=${studyColumnOffset}, foundStudyType=${foundStudyType}`);
+            
             if (foundStudyType && studyColumnOffset >= 0) {
                 if (formatType === 1) {
+                    console.log('✅ Using Format 1 (Column-based) to extract VA/BVA/NVA');
                     // Format 1: Column-based (headers in row 1, data in rows 5-11)
                     // VALUE ADDED section (always at column 0)
-                    
-                    // DEBUG: Log first 10 rows of CHARTS sheet to see structure
-                    console.log('🔍 CHARTS Sheet Debug (Format 1):');
-                    for (let i = 0; i < Math.min(10, chartsData.length); i++) {
-                        console.log(`  Row ${i + 1}:`, chartsData[i]);
-                    }
                     
                     if (chartsData.length > 6) {
                         // Row 5 (index 4): VA - value at column 3
@@ -1989,6 +2008,9 @@ async function processAIImport() {
                     totals.WORK = totals.AS + totals.PS + totals.TR + totals.AD + totals.MW + totals.TL;
                 }
                 totals.STUDY = totals.WORK + totals.AV + totals.BR;
+            } else {
+                console.error('❌ NO FORMAT DETECTED! Cannot extract VA/BVA/NVA data.');
+                console.error(`   foundStudyType: ${foundStudyType}, studyColumnOffset: ${studyColumnOffset}, formatType: ${formatType}`);
             }
             
             // Send to backend for AI analysis
