@@ -168,6 +168,131 @@ async function exportBenchmarksForMobile() {
     }
 }
 
+// Download benchmark data as CSV for backup
+function downloadBenchmarkData() {
+    if (benchmarkData.length === 0) {
+        alert('No benchmark data to download. Import some DILOs first.');
+        return;
+    }
+    
+    // Get all unique columns from benchmark data
+    const columns = Object.keys(benchmarkData[0] || {});
+    
+    // Create CSV header
+    let csv = columns.join(',') + '\n';
+    
+    // Add data rows
+    benchmarkData.forEach(row => {
+        const values = columns.map(col => {
+            let value = row[col] || '';
+            // Escape commas and quotes in values
+            if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
+                value = '"' + value.replace(/"/g, '""') + '"';
+            }
+            return value;
+        });
+        csv += values.join(',') + '\n';
+    });
+    
+    // Create blob and download
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `benchmark_data_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    alert(`Downloaded ${benchmarkData.length} benchmark records as CSV.`);
+}
+
+// Upload benchmark data from CSV backup
+function uploadBenchmarkData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    if (!file.name.endsWith('.csv')) {
+        alert('Please upload a CSV file.');
+        return;
+    }
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const csvText = e.target.result;
+            const lines = csvText.split('\n');
+            
+            if (lines.length < 2) {
+                throw new Error('CSV file is empty or invalid');
+            }
+            
+            // Parse header
+            const headers = lines[0].split(',').map(h => h.trim());
+            
+            // Parse data rows
+            const newData = [];
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                // Simple CSV parsing (handles basic cases)
+                const values = line.split(',');
+                const row = {};
+                headers.forEach((header, index) => {
+                    let value = values[index] || '';
+                    // Remove quotes if present
+                    if (value.startsWith('"') && value.endsWith('"')) {
+                        value = value.slice(1, -1).replace(/""/g, '"');
+                    }
+                    // Convert numeric strings to numbers
+                    if (!isNaN(value) && value !== '') {
+                        value = parseFloat(value);
+                    }
+                    row[header] = value;
+                });
+                newData.push(row);
+            }
+            
+            if (newData.length === 0) {
+                throw new Error('No data rows found in CSV');
+            }
+            
+            // Ask user whether to replace or append
+            const action = confirm(
+                `Found ${newData.length} records in CSV file.\n\n` +
+                `Current database has ${benchmarkData.length} records.\n\n` +
+                `Click OK to REPLACE current data, or Cancel to APPEND to current data.`
+            );
+            
+            if (action) {
+                // Replace
+                benchmarkData = newData;
+                alert(`Replaced benchmark data with ${newData.length} records from CSV.`);
+            } else {
+                // Append
+                benchmarkData = benchmarkData.concat(newData);
+                alert(`Appended ${newData.length} records to benchmark data. Total: ${benchmarkData.length} records.`);
+            }
+            
+            // Update filters and refresh charts
+            populateFilters();
+            updateWorkView();
+            updateVaNvaView();
+            updateProcessView();
+            
+            // Clear file input
+            event.target.value = '';
+            
+        } catch (error) {
+            console.error('CSV upload error:', error);
+            alert(`Error uploading CSV: ${error.message}`);
+        }
+    };
+    reader.readAsText(file);
+}
+
 // Helper function to update all client chart titles
 function updateClientChartTitles() {
     const titles = ['workClientTitle', 'vaNvaClientTitle', 'processClientTitle'];

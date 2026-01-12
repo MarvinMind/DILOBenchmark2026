@@ -261,10 +261,25 @@ export function renderAppPage(username: string, role: string) {
         <!-- Admin Tools Section -->
         <div class="mb-6">
             <h3 class="font-semibold mb-3">Admin Tools</h3>
-            <p class="text-xs text-gray-600 mb-3">Export benchmarks for mobile app integration</p>
+            <p class="text-xs text-gray-600 mb-3">Backup and restore your benchmark database</p>
+            
+            <button onclick="downloadBenchmarkData()" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700 text-sm mb-2">
+                <i class="fas fa-download mr-2"></i>Download Benchmark Data (CSV)
+            </button>
+            <p class="text-xs text-gray-500 mb-3">Save all benchmark data to CSV file for backup</p>
+            
+            <div class="mb-3">
+                <input type="file" id="uploadBenchmarkFile" accept=".csv" class="hidden" onchange="uploadBenchmarkData(event)">
+                <button onclick="document.getElementById('uploadBenchmarkFile').click()" class="w-full bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm">
+                    <i class="fas fa-upload mr-2"></i>Upload Benchmark Data (CSV)
+                </button>
+                <p class="text-xs text-gray-500 mt-1">Restore benchmark data from CSV backup</p>
+            </div>
+            
+            <hr class="my-3">
             
             <button onclick="exportBenchmarksForMobile()" class="w-full bg-purple-600 text-white p-2 rounded hover:bg-purple-700 text-sm">
-                <i class="fas fa-download mr-2"></i>Export Mobile Benchmarks
+                <i class="fas fa-mobile-alt mr-2"></i>Export Mobile Benchmarks
             </button>
             <p class="text-xs text-gray-500 mt-2">Downloads dilo_benchmarks.dart file for iOS/Android app</p>
         </div>
