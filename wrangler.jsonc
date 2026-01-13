@@ -12,5 +12,11 @@
       "database_name": "webapp-benchmarks",
       "database_id": "30092dbf-fb94-4094-b178-9c5096787fea"
     }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SESSIONS",
+      "id": "0886dc0481b547e1831e2e187ee941d6"
+    }
   ]
 }

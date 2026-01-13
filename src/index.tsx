@@ -10,6 +10,7 @@ type Env = {
   OPENAI_API_KEY: string;
   SESSION_SECRET: string;
   DB: D1Database;
+  SESSIONS: KVNamespace;
 };
 
 const app = new Hono<{ Bindings: Env }>();
@@ -20,6 +21,17 @@ app.use('/static/*', serveStatic({ root: './public' }));
 
 // Authentication middleware
 async function requireAuth(c: any, next: any) {
+  const { env } = c;
+  const SESSIONS = env.SESSIONS;
+  
+  if (!SESSIONS) {
+    console.error('❌ SESSIONS KV namespace not configured!');
+    return c.json({ 
+      success: false, 
+      message: 'Session storage not configured. Please contact administrator.' 
+    }, 500);
+  }
+  
   const sessionToken = getCookie(c, 'session');
   
   // Check if this is an API request
@@ -32,9 +44,9 @@ async function requireAuth(c: any, next: any) {
     return c.redirect('/login');
   }
   
-  const session = getSession(sessionToken);
+  const session = await getSession(sessionToken, SESSIONS);
   if (!session) {
-    console.log(`⚠️ Session not found: ${sessionToken.substring(0, 20)}...`);
+    console.log(`⚠️ Session not found in KV: ${sessionToken.substring(0, 20)}...`);
     deleteCookie(c, 'session');
     if (isApiRequest) {
       return c.json({ 
@@ -61,9 +73,11 @@ async function requireAuth(c: any, next: any) {
 // Routes
 app.get('/login', async (c) => {
   // If already logged in, redirect to app
+  const { env } = c;
+  const SESSIONS = env.SESSIONS;
   const sessionToken = getCookie(c, 'session');
-  if (sessionToken) {
-    const session = getSession(sessionToken);
+  if (sessionToken && SESSIONS) {
+    const session = await getSession(sessionToken, SESSIONS);
     if (session) {
       return c.redirect('/');
     }
@@ -73,6 +87,13 @@ app.get('/login', async (c) => {
 
 app.post('/api/login', async (c) => {
   try {
+    const { env } = c;
+    const SESSIONS = env.SESSIONS;
+    
+    if (!SESSIONS) {
+      return c.json({ success: false, message: 'Session storage not configured' }, 500);
+    }
+    
     const body = await c.req.json();
     const { username, password } = body;
     
@@ -81,7 +102,7 @@ app.post('/api/login', async (c) => {
       return c.json({ success: false, message: 'Invalid username or password' }, 401);
     }
     
-    const sessionToken = createSession(username);
+    const sessionToken = await createSession(username, SESSIONS);
     setCookie(c, 'session', sessionToken, {
       httpOnly: true,
       secure: true,
@@ -96,9 +117,16 @@ app.post('/api/login', async (c) => {
 });
 
 app.post('/api/logout', async (c) => {
+  const { env } = c;
+  const SESSIONS = env.SESSIONS;
+  
+  if (!SESSIONS) {
+    return c.json({ success: false, message: 'Session storage not configured' }, 500);
+  }
+  
   const sessionToken = getCookie(c, 'session');
   if (sessionToken) {
-    destroySession(sessionToken);
+    await destroySession(sessionToken, SESSIONS);
     deleteCookie(c, 'session');
   }
   return c.json({ success: true });
