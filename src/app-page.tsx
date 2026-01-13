@@ -167,9 +167,9 @@ export function renderAppPage(username: string, role: string) {
                 <div class="user-role">${role}</div>
             </div>
             ${role === 'Administrator' ? '<button onclick="openUserManagement()" class="logout-btn" style="margin-right: 8px;"><i class="fas fa-user-plus mr-2"></i>Create User</button>' : ''}
-            <a href="/api/logout" onclick="return confirm('Logout?')" class="logout-btn">
+            <button onclick="handleLogout()" class="logout-btn">
                 <i class="fas fa-sign-out-alt mr-2"></i>Logout
-            </a>
+            </button>
         </div>
     </div>
 
@@ -770,6 +770,30 @@ export function renderAppPage(username: string, role: string) {
             }
             
             return false;
+        }
+
+        // Logout handler
+        async function handleLogout() {
+            if (!confirm('Are you sure you want to logout?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/logout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (response.ok) {
+                    // Redirect to login page
+                    window.location.href = '/login';
+                } else {
+                    alert('Logout failed. Please try again.');
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+                alert('Logout failed. Please try again.');
+            }
         }
     </script>
 </body>
