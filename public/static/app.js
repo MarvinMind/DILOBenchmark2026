@@ -2059,19 +2059,27 @@ async function processAIImport() {
             // Parse CHARTS sheet as JSON array
             const chartsData = XLSX.utils.sheet_to_json(chartsSheet, { header: 1 });
             
-            // Helper function to find value by searching for label
+            // Helper function to find value by searching for label (EXACT MATCH ONLY)
             function findValueByLabel(data, labelPatterns, valueOffset = 1) {
                 for (let rowIdx = 0; rowIdx < data.length; rowIdx++) {
                     const row = data[rowIdx];
                     if (!row) continue;
                     
                     for (let colIdx = 0; colIdx < row.length; colIdx++) {
-                        const cellValue = String(row[colIdx] || '').trim().toUpperCase();
+                        const cellValue = String(row[colIdx] || '').trim();
                         
-                        // Check if cell matches any label pattern
+                        // Check if cell matches any label pattern (EXACT MATCH OR STARTS WITH)
                         for (const pattern of labelPatterns) {
-                            if (cellValue === pattern.toUpperCase() || 
-                                cellValue.includes(pattern.toUpperCase())) {
+                            const cellUpper = cellValue.toUpperCase();
+                            const patternUpper = pattern.toUpperCase();
+                            
+                            // Match exact code (e.g., "AS") or code with delimiter (e.g., "AS:", "AS -")
+                            const isExactMatch = cellUpper === patternUpper;
+                            const startsWithCode = cellUpper.startsWith(patternUpper + ':') || 
+                                                   cellUpper.startsWith(patternUpper + ' -') ||
+                                                   cellUpper.startsWith(patternUpper + ' ');
+                            
+                            if (isExactMatch || startsWithCode) {
                                 // Found label, look for numeric value in adjacent cells
                                 for (let offset = 1; offset <= 5; offset++) {
                                     const valueCell = row[colIdx + offset];
@@ -2096,40 +2104,120 @@ async function processAIImport() {
             console.log(`  studyType from I2: "${studyType}"`);
             
             // =============================================
-            // SMART LABEL-BASED EXTRACTION
+            // STUDY-SPECIFIC SMART EXTRACTION
             // =============================================
-            // Instead of assuming fixed formats, search for labels and extract adjacent values
-            console.log('🔍 Using intelligent label-based extraction...');
+            console.log(`🔍 Detecting study type from Charts sheet...`);
             
-            // Extract VA/BVA/NVA by searching for labels
+            // Detect study type from chart title/labels in Charts sheet
+            let detectedStudyType = studyType; // Start with I2 value
+            for (let rowIdx = 0; rowIdx < Math.min(15, chartsData.length); rowIdx++) {
+                const row = chartsData[rowIdx];
+                if (!row) continue;
+                const rowText = row.join(' ').toUpperCase();
+                if (rowText.includes('SALES DILO')) {
+                    detectedStudyType = 'Sales';
+                    break;
+                } else if (rowText.includes('SUPERVISION DILO')) {
+                    detectedStudyType = 'Supervision';
+                    break;
+                } else if (rowText.includes('PROCESS DILO') || rowText.includes('PRODUCTION DILO')) {
+                    detectedStudyType = 'Process';
+                    break;
+                } else if (rowText.includes('PLANNING DILO')) {
+                    detectedStudyType = 'Planning';
+                    break;
+                } else if (rowText.includes('MAINTENANCE DILO')) {
+                    detectedStudyType = 'Maintenance';
+                    break;
+                }
+            }
+            console.log(`📋 Study type: "${detectedStudyType}" (from ${detectedStudyType === studyType ? 'I2' : 'Charts sheet title'})`);
+            
+            // Extract VA/BVA/NVA (common to all studies)
             totals.VA = findValueByLabel(chartsData, ['VA', 'Value Added Activity']);
             totals.BVA = findValueByLabel(chartsData, ['BVA', 'Business Value Added']);
             totals.NVA = findValueByLabel(chartsData, ['NVA', 'Non-Value Added Activity', 'Non Value Added Activity']);
             
-            // Extract work category codes by searching for labels
-            totals.AS = findValueByLabel(chartsData, ['AS', 'Active Supervision', 'Active Sales']);
-            totals.PS = findValueByLabel(chartsData, ['PS', 'Passive Supervision', 'Passive Sales']);
-            totals.TR = findValueByLabel(chartsData, ['TR', 'Training']);
-            totals.AD = findValueByLabel(chartsData, ['AD', 'Administration']);
-            totals.MW = findValueByLabel(chartsData, ['MW', 'Manual Work']);
-            totals.TL = findValueByLabel(chartsData, ['TL', 'Traveling', 'Travel']);
-            totals.AV = findValueByLabel(chartsData, ['AV', 'Available']);
-            totals.BR = findValueByLabel(chartsData, ['BR', 'Break']);
+            // Study-specific extraction
+            const studyTypeUpper = detectedStudyType.toUpperCase();
             
-            // Process Study codes
-            totals.PR = findValueByLabel(chartsData, ['PR', 'P', 'Productive']);
-            totals.RO = findValueByLabel(chartsData, ['RO', 'SU', 'S', 'Support', 'Routine']);
-            totals.DO = findValueByLabel(chartsData, ['DO', 'D', 'Downtime']);
-            
-            // Sales Study codes
-            totals.SK = findValueByLabel(chartsData, ['SK', 'Product/Service Related', 'Service Related']);
-            totals.MK = findValueByLabel(chartsData, ['MK', 'Marketing & Merchandising', 'Marketing']);
-            totals.CO = findValueByLabel(chartsData, ['CO', 'Collections & Payments', 'Collections']);
+            if (studyTypeUpper.includes('SALES')) {
+                // Sales DILO: AS, PS, SK, MK, AD, CO, TL, AV
+                console.log('🔍 Extracting SALES DILO categories...');
+                totals.AS = findValueByLabel(chartsData, ['AS', 'Active Sales']);
+                totals.PS = findValueByLabel(chartsData, ['PS', 'Passive Sales']);
+                totals.SK = findValueByLabel(chartsData, ['SK', 'Product/Service Related', 'Service Related']);
+                totals.MK = findValueByLabel(chartsData, ['MK', 'Marketing & Merchandising', 'Marketing']);
+                totals.AD = findValueByLabel(chartsData, ['AD', 'Administration']);
+                totals.CO = findValueByLabel(chartsData, ['CO', 'Collections & Payments', 'Collections']);
+                totals.TL = findValueByLabel(chartsData, ['TL', 'Traveling', 'Travel']);
+                totals.AV = findValueByLabel(chartsData, ['AV', 'Available']);
+                console.log(`📊 Sales: AS=${totals.AS}, PS=${totals.PS}, SK=${totals.SK}, MK=${totals.MK}, AD=${totals.AD}, CO=${totals.CO}, TL=${totals.TL}, AV=${totals.AV}`);
+                
+            } else if (studyTypeUpper.includes('SUPERVISION')) {
+                // Supervision DILO: AS, PS, TR, AD, MW, TL, AV
+                console.log('🔍 Extracting SUPERVISION DILO categories...');
+                totals.AS = findValueByLabel(chartsData, ['AS', 'Active Supervision']);
+                totals.PS = findValueByLabel(chartsData, ['PS', 'Passive Supervision']);
+                totals.TR = findValueByLabel(chartsData, ['TR', 'Training']);
+                totals.AD = findValueByLabel(chartsData, ['AD', 'Administration']);
+                totals.MW = findValueByLabel(chartsData, ['MW', 'Manual Work']);
+                totals.TL = findValueByLabel(chartsData, ['TL', 'Traveling', 'Travel']);
+                totals.AV = findValueByLabel(chartsData, ['AV', 'Available']);
+                totals.BR = findValueByLabel(chartsData, ['BR', 'Break']);
+                console.log(`📊 Supervision: AS=${totals.AS}, PS=${totals.PS}, TR=${totals.TR}, AD=${totals.AD}, MW=${totals.MW}, TL=${totals.TL}, AV=${totals.AV}`);
+                
+            } else if (studyTypeUpper.includes('PLANNING')) {
+                // Planning DILO: PL, SC, TE, AD, ME, RC, TL, AV
+                console.log('🔍 Extracting PLANNING DILO categories...');
+                totals.PL = findValueByLabel(chartsData, ['PL', 'Planning']);
+                totals.SC = findValueByLabel(chartsData, ['SC', 'Scheduling']);
+                totals.TE = findValueByLabel(chartsData, ['TE', 'Technical']);
+                totals.AD = findValueByLabel(chartsData, ['AD', 'Administration']);
+                totals.ME = findValueByLabel(chartsData, ['ME', 'Meetings']);
+                totals.RC = findValueByLabel(chartsData, ['RC', 'Rework/Changes']);
+                totals.TL = findValueByLabel(chartsData, ['TL', 'Traveling', 'Travel']);
+                totals.AV = findValueByLabel(chartsData, ['AV', 'Available']);
+                console.log(`📊 Planning: PL=${totals.PL}, SC=${totals.SC}, TE=${totals.TE}, AD=${totals.AD}, ME=${totals.ME}, RC=${totals.RC}, TL=${totals.TL}, AV=${totals.AV}`);
+                
+            } else if (studyTypeUpper.includes('PROCESS') || studyTypeUpper.includes('PRODUCTION')) {
+                // Process/Production DILO: PR, SU, DO, SL, QL
+                console.log('🔍 Extracting PROCESS/PRODUCTION DILO categories...');
+                totals.PR = findValueByLabel(chartsData, ['PR', 'Productive']);
+                totals.SU = findValueByLabel(chartsData, ['SU', 'Support']);
+                totals.DO = findValueByLabel(chartsData, ['DO', 'Downtime']);
+                totals.SL = findValueByLabel(chartsData, ['SL', 'Setup/Load']);
+                totals.QL = findValueByLabel(chartsData, ['QL', 'Quality']);
+                console.log(`📊 Process: PR=${totals.PR}, SU=${totals.SU}, DO=${totals.DO}, SL=${totals.SL}, QL=${totals.QL}`);
+                
+            } else if (studyTypeUpper.includes('MAINTENANCE')) {
+                // Maintenance DILO: PR, SU, DO
+                console.log('🔍 Extracting MAINTENANCE DILO categories...');
+                totals.PR = findValueByLabel(chartsData, ['PR', 'Productive']);
+                totals.SU = findValueByLabel(chartsData, ['SU', 'Support']);
+                totals.DO = findValueByLabel(chartsData, ['DO', 'Downtime']);
+                console.log(`📊 Maintenance: PR=${totals.PR}, SU=${totals.SU}, DO=${totals.DO}`);
+                
+            } else {
+                // Unknown study type - extract all possible fields
+                console.log('⚠️ Unknown study type, extracting all fields...');
+                totals.AS = findValueByLabel(chartsData, ['AS', 'Active Supervision', 'Active Sales']);
+                totals.PS = findValueByLabel(chartsData, ['PS', 'Passive Supervision', 'Passive Sales']);
+                totals.TR = findValueByLabel(chartsData, ['TR', 'Training']);
+                totals.AD = findValueByLabel(chartsData, ['AD', 'Administration']);
+                totals.MW = findValueByLabel(chartsData, ['MW', 'Manual Work']);
+                totals.TL = findValueByLabel(chartsData, ['TL', 'Traveling', 'Travel']);
+                totals.AV = findValueByLabel(chartsData, ['AV', 'Available']);
+                totals.BR = findValueByLabel(chartsData, ['BR', 'Break']);
+                totals.PR = findValueByLabel(chartsData, ['PR', 'Productive']);
+                totals.SU = findValueByLabel(chartsData, ['SU', 'Support']);
+                totals.DO = findValueByLabel(chartsData, ['DO', 'Downtime']);
+                totals.SK = findValueByLabel(chartsData, ['SK', 'Product/Service Related']);
+                totals.MK = findValueByLabel(chartsData, ['MK', 'Marketing & Merchandising']);
+                totals.CO = findValueByLabel(chartsData, ['CO', 'Collections & Payments']);
+            }
             
             console.log(`📊 Extracted values: VA=${totals.VA}, BVA=${totals.BVA}, NVA=${totals.NVA}`);
-            console.log(`📊 Work categories: AS=${totals.AS}, PS=${totals.PS}, TR=${totals.TR}, AD=${totals.AD}, MW=${totals.MW}, TL=${totals.TL}, AV=${totals.AV}`);
-            console.log(`📊 Sales categories: SK=${totals.SK}, MK=${totals.MK}, CO=${totals.CO}`);
-            console.log(`📊 Process categories: PR=${totals.PR}, RO=${totals.RO}, DO=${totals.DO}`);
             
             // OLD FORMAT DETECTION (keeping for backwards compatibility if label search fails)
             // CHARTS sheet has two possible formats:
