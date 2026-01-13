@@ -34,9 +34,13 @@ async function requireAuth(c: any, next: any) {
   
   const session = getSession(sessionToken);
   if (!session) {
+    console.log(`⚠️ Session not found for token: ${sessionToken.substring(0, 20)}...`);
     deleteCookie(c, 'session');
     if (isApiRequest) {
-      return c.json({ success: false, message: 'Session expired' }, 401);
+      return c.json({ 
+        success: false, 
+        message: 'Session expired. Please log out and log back in. (Sessions are cleared on deployments)' 
+      }, 401);
     }
     return c.redirect('/login');
   }

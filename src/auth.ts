@@ -29,17 +29,22 @@ export function generateSessionToken(username: string): string {
 export function createSession(username: string): string {
   const token = generateSessionToken(username);
   sessions.set(token, { username, created: Date.now() });
+  console.log(`✅ Session created for ${username}. Total sessions: ${sessions.size}`);
   return token;
 }
 
 export function getSession(token: string): { username: string; created: number } | null {
   const session = sessions.get(token);
-  if (!session) return null;
+  if (!session) {
+    console.log(`❌ Session not found. Total sessions in memory: ${sessions.size}`);
+    return null;
+  }
   
   // Check if session expired (24 hours)
   const age = Date.now() - session.created;
   if (age > 24 * 60 * 60 * 1000) {
     sessions.delete(token);
+    console.log(`⏰ Session expired (age: ${Math.round(age / 1000 / 60)} minutes)`);
     return null;
   }
   
