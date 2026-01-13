@@ -23,6 +23,13 @@ async function loadBenchmarksFromDatabase() {
             
             // Update filters and charts
             if (benchmarkData.length > 0) {
+                // Extract unique filter options from loaded data
+                filterOptions.types = ['All', ...new Set(benchmarkData.map(r => r.TYPE).filter(Boolean))].sort();
+                filterOptions.regions = ['All', ...new Set(benchmarkData.map(r => r.REGION).filter(Boolean))].sort();
+                filterOptions.countries = ['All', ...new Set(benchmarkData.map(r => r.COUNTRY).filter(Boolean))].sort();
+                filterOptions.industries = ['All', ...new Set(benchmarkData.map(r => r['INDUSTRY 1']).filter(Boolean))].sort();
+                filterOptions.streams = ['All', ...new Set(benchmarkData.map(r => r.STREAM).filter(Boolean))].sort();
+                
                 populateFilters();
                 updateWorkView();
                 updateVaNvaView();
