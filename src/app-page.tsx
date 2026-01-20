@@ -534,7 +534,15 @@ export function renderAppPage(username: string, role: string) {
                     </div>
                     <div class="ml-3">
                         <p class="text-sm text-yellow-700">
-                            <strong>Note:</strong> AI Import requires OpenAI API configuration. If you see "Failed to analyze file with AI" errors, please configure your OpenAI API key in GenSpark's API Keys tab and click "Inject" to enable AI features.
+                            <strong>How AI Import Works:</strong>
+                        </p>
+                        <ul class="text-sm text-yellow-700 list-disc ml-4 mt-2 space-y-1">
+                            <li><strong>With OpenAI API:</strong> Automatically suggests Region, Country, Industry, and Workstream</li>
+                            <li><strong>Without OpenAI API:</strong> You manually select from smart dropdowns (use "Apply to All" to fill all DILOs at once)</li>
+                            <li><strong>To enable AI:</strong> Configure OpenAI API key in GenSpark's API Keys tab → Inject → Redeploy</li>
+                        </ul>
+                        <p class="text-sm text-yellow-700 mt-2">
+                            💡 <strong>Tip:</strong> Smart dropdowns remember your choices - enter once, click "Apply to All" to fill the entire batch!
                         </p>
                     </div>
                 </div>
