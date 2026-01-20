@@ -2625,21 +2625,26 @@ function displayImportedDilos() {
 // Helper functions to generate dropdown options
 function getRegionOptions(selected) {
     const regions = filterOptions.regions || [];
-    let html = '<option value="">Select...</option>';
     
-    // Check if selected value is in the list
-    const isCustom = selected && !regions.includes(selected);
-    
-    regions.forEach(region => {
-        if (region !== 'All') { // Skip 'All' option
-            html += `<option value="${region}" ${region === selected ? 'selected' : ''}>${region}</option>`;
+    // Collect all unique regions from current import batch
+    const importRegions = new Set();
+    importedDilos.forEach(dilo => {
+        if (dilo.REGION && dilo.REGION.trim()) {
+            importRegions.add(dilo.REGION);
         }
     });
     
-    // Add custom value if it doesn't exist in the list
-    if (isCustom) {
-        html += `<option value="${selected}" selected>${selected} (Custom)</option>`;
-    }
+    // Merge database regions with import regions
+    const allRegions = new Set([...regions.filter(r => r !== 'All'), ...importRegions]);
+    const sortedRegions = Array.from(allRegions).sort();
+    
+    let html = '<option value="">Select...</option>';
+    
+    sortedRegions.forEach(region => {
+        const isFromImport = importRegions.has(region) && !regions.includes(region);
+        const label = isFromImport ? `${region} (New)` : region;
+        html += `<option value="${region}" ${region === selected ? 'selected' : ''}>${label}</option>`;
+    });
     
     html += '<option value="__CUSTOM__">+ Add Custom Region...</option>';
     return html;
@@ -2647,21 +2652,26 @@ function getRegionOptions(selected) {
 
 function getCountryOptions(selected) {
     const countries = filterOptions.countries || [];
-    let html = '<option value="">Select...</option>';
     
-    // Check if selected value is in the list
-    const isCustom = selected && !countries.includes(selected);
-    
-    countries.forEach(country => {
-        if (country !== 'All') { // Skip 'All' option
-            html += `<option value="${country}" ${country === selected ? 'selected' : ''}>${country}</option>`;
+    // Collect all unique countries from current import batch
+    const importCountries = new Set();
+    importedDilos.forEach(dilo => {
+        if (dilo.COUNTRY && dilo.COUNTRY.trim()) {
+            importCountries.add(dilo.COUNTRY);
         }
     });
     
-    // Add custom value if it doesn't exist in the list
-    if (isCustom) {
-        html += `<option value="${selected}" selected>${selected} (Custom)</option>`;
-    }
+    // Merge database countries with import countries
+    const allCountries = new Set([...countries.filter(c => c !== 'All'), ...importCountries]);
+    const sortedCountries = Array.from(allCountries).sort();
+    
+    let html = '<option value="">Select...</option>';
+    
+    sortedCountries.forEach(country => {
+        const isFromImport = importCountries.has(country) && !countries.includes(country);
+        const label = isFromImport ? `${country} (New)` : country;
+        html += `<option value="${country}" ${country === selected ? 'selected' : ''}>${label}</option>`;
+    });
     
     html += '<option value="__CUSTOM__">+ Add Custom Country...</option>';
     return html;
@@ -2669,21 +2679,26 @@ function getCountryOptions(selected) {
 
 function getStreamOptions(selected) {
     const streams = filterOptions.streams || [];
-    let html = '<option value="">Select...</option>';
     
-    // Check if selected value is in the list
-    const isCustom = selected && !streams.includes(selected);
-    
-    streams.forEach(stream => {
-        if (stream !== 'All') { // Skip 'All' option
-            html += `<option value="${stream}" ${stream === selected ? 'selected' : ''}>${stream}</option>`;
+    // Collect all unique streams from current import batch
+    const importStreams = new Set();
+    importedDilos.forEach(dilo => {
+        if (dilo.STREAM && dilo.STREAM.trim()) {
+            importStreams.add(dilo.STREAM);
         }
     });
     
-    // Add custom value if it doesn't exist in the list
-    if (isCustom) {
-        html += `<option value="${selected}" selected>${selected} (Custom)</option>`;
-    }
+    // Merge database streams with import streams
+    const allStreams = new Set([...streams.filter(s => s !== 'All'), ...importStreams]);
+    const sortedStreams = Array.from(allStreams).sort();
+    
+    let html = '<option value="">Select...</option>';
+    
+    sortedStreams.forEach(stream => {
+        const isFromImport = importStreams.has(stream) && !streams.includes(stream);
+        const label = isFromImport ? `${stream} (New)` : stream;
+        html += `<option value="${stream}" ${stream === selected ? 'selected' : ''}>${label}</option>`;
+    });
     
     html += '<option value="__CUSTOM__">+ Add Custom Workstream...</option>';
     return html;
@@ -2691,15 +2706,25 @@ function getStreamOptions(selected) {
 
 function getIndustryOptions(selected) {
     const industries = filterOptions.industries || [];
+    
+    // Collect all unique industries from current import batch
+    const importIndustries = new Set();
+    importedDilos.forEach(dilo => {
+        if (dilo['INDUSTRY 1'] && dilo['INDUSTRY 1'].trim()) {
+            importIndustries.add(dilo['INDUSTRY 1']);
+        }
+    });
+    
+    // Merge database industries with import industries
+    const allIndustries = new Set([...industries.filter(i => i !== 'All'), ...importIndustries]);
+    const sortedIndustries = Array.from(allIndustries).sort();
+    
     let html = '<option value="">Select...</option>';
     
-    // Check if selected value is in the list
-    const isCustom = selected && !industries.includes(selected);
-    
-    industries.forEach(industry => {
-        if (industry !== 'All') { // Skip 'All' option
-            html += `<option value="${industry}" ${industry === selected ? 'selected' : ''}>${industry}</option>`;
-        }
+    sortedIndustries.forEach(industry => {
+        const isFromImport = importIndustries.has(industry) && !industries.includes(industry);
+        const label = isFromImport ? `${industry} (New)` : industry;
+        html += `<option value="${industry}" ${industry === selected ? 'selected' : ''}>${industry}</option>`;
     });
     
     // Add custom value if it doesn't exist in the list
@@ -2717,22 +2742,40 @@ function updateImportedDilo(index, field, value) {
     
     // Handle custom value entry
     if (value === '__CUSTOM__') {
-        let promptText = '';
+        let fieldLabel = '';
         let customValue = '';
         
         if (field === 'REGION') {
-            customValue = prompt('Enter custom region name:', '');
+            fieldLabel = 'region';
         } else if (field === 'COUNTRY') {
-            customValue = prompt('Enter custom country name:', '');
+            fieldLabel = 'country';
         } else if (field === 'STREAM') {
-            customValue = prompt('Enter custom workstream name:', '');
+            fieldLabel = 'workstream';
         } else if (field === 'INDUSTRY 1') {
-            customValue = prompt('Enter custom industry name:', '');
+            fieldLabel = 'industry';
         }
         
+        customValue = prompt(`Enter custom ${fieldLabel} name:`, '');
+        
         if (customValue && customValue.trim()) {
-            importedDilos[index][field] = customValue.trim();
-            displayImportedDilos(); // Refresh the table to show the new value
+            customValue = customValue.trim();
+            
+            // Ask if user wants to apply to all empty fields
+            const applyToAll = confirm(`Apply "${customValue}" to all remaining DILOs with empty ${fieldLabel}?`);
+            
+            if (applyToAll) {
+                // Apply to all DILOs with empty or matching AI-suggested value
+                importedDilos.forEach((dilo, i) => {
+                    if (!dilo[field] || dilo[field].trim() === '' || dilo.aiSuggestedFields.includes(field)) {
+                        dilo[field] = customValue;
+                    }
+                });
+            } else {
+                // Apply only to current DILO
+                importedDilos[index][field] = customValue;
+            }
+            
+            displayImportedDilos(); // Refresh the table to show the new values
         }
         return;
     }
