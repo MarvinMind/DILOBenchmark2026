@@ -2,22 +2,43 @@
 // Using Cloudflare KV for persistent sessions across deployments
 
 export interface User {
+  id?: number;
   username: string;
   password: string;
   role: string;
   fullName: string;
+  isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-// Demo users (in production, use database)
-const users: User[] = [
-  { username: 'admin', password: 'admin123', role: 'Administrator', fullName: 'Admin User' },
-  { username: 'boss', password: 'boss123', role: 'Senior Consultant', fullName: 'Keith Symondson' },
-  { username: 'consultant', password: 'consult123', role: 'Consultant', fullName: 'Jane Smith' },
-];
-
-export function validateUser(username: string, password: string): User | null {
-  const user = users.find(u => u.username === username && u.password === password);
-  return user || null;
+// Validate user against D1 database
+export async function validateUser(username: string, password: string, db: D1Database): Promise<User | null> {
+  try {
+    const result = await db.prepare(`
+      SELECT id, username, password, role, full_name as fullName, is_active as isActive, created_at as createdAt, updated_at as updatedAt
+      FROM users 
+      WHERE username = ? AND password = ? AND is_active = 1
+    `).bind(username, password).first();
+    
+    if (!result) {
+      return null;
+    }
+    
+    return {
+      id: result.id as number,
+      username: result.username as string,
+      password: result.password as string,
+      role: result.role as string,
+      fullName: result.fullName as string,
+      isActive: result.isActive === 1,
+      createdAt: result.createdAt as string,
+      updatedAt: result.updatedAt as string
+    };
+  } catch (error) {
+    console.error('validateUser error:', error);
+    return null;
+  }
 }
 
 export function generateSessionToken(username: string): string {
@@ -62,6 +83,30 @@ export async function destroySession(token: string, kv: KVNamespace): Promise<vo
   console.log(`🗑️ Session destroyed: ${token.substring(0, 20)}...`);
 }
 
-export function getUserByUsername(username: string): User | null {
-  return users.find(u => u.username === username) || null;
+export async function getUserByUsername(username: string, db: D1Database): Promise<User | null> {
+  try {
+    const result = await db.prepare(`
+      SELECT id, username, password, role, full_name as fullName, is_active as isActive, created_at as createdAt, updated_at as updatedAt
+      FROM users 
+      WHERE username = ?
+    `).bind(username).first();
+    
+    if (!result) {
+      return null;
+    }
+    
+    return {
+      id: result.id as number,
+      username: result.username as string,
+      password: result.password as string,
+      role: result.role as string,
+      fullName: result.fullName as string,
+      isActive: result.isActive === 1,
+      createdAt: result.createdAt as string,
+      updatedAt: result.updatedAt as string
+    };
+  } catch (error) {
+    console.error('getUserByUsername error:', error);
+    return null;
+  }
 }

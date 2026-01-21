@@ -58,7 +58,12 @@ async function requireAuth(c: any, next: any) {
   }
   
   // Attach user info to context
-  const user = getUserByUsername(session.username);
+  const DB = env.DB;
+  if (!DB) {
+    return c.json({ success: false, message: 'Database not configured' }, 500);
+  }
+  
+  const user = await getUserByUsername(session.username, DB);
   if (!user) {
     if (isApiRequest) {
       return c.json({ success: false, message: 'User not found' }, 401);
@@ -94,10 +99,16 @@ app.post('/api/login', async (c) => {
       return c.json({ success: false, message: 'Session storage not configured' }, 500);
     }
     
+    const DB = env.DB;
+    
+    if (!DB) {
+      return c.json({ success: false, message: 'Database not configured' }, 500);
+    }
+    
     const body = await c.req.json();
     const { username, password } = body;
     
-    const user = validateUser(username, password);
+    const user = await validateUser(username, password, DB);
     if (!user) {
       return c.json({ success: false, message: 'Invalid username or password' }, 401);
     }
@@ -699,6 +710,159 @@ app.delete('/api/benchmarks', requireAuth, async (c) => {
       success: false,
       message: error.message || 'Failed to clear benchmarks'
     }, 500);
+  }
+});
+
+// ==========================================
+// USER MANAGEMENT API (Admin Only)
+// ==========================================
+
+// Get all users
+app.get('/api/admin/users', requireAuth, async (c) => {
+  try {
+    const { env } = c;
+    const user = c.get('user');
+    
+    // Only admins can access
+    if (user.role !== 'Administrator') {
+      return c.json({ success: false, message: 'Unauthorized' }, 403);
+    }
+    
+    const { results } = await env.DB.prepare(`
+      SELECT id, username, role, full_name as fullName, is_active as isActive, 
+             created_at as createdAt, updated_at as updatedAt
+      FROM users
+      ORDER BY created_at DESC
+    `).all();
+    
+    return c.json({ success: true, users: results });
+  } catch (error: any) {
+    console.error('Get users error:', error);
+    return c.json({ success: false, message: error.message }, 500);
+  }
+});
+
+// Create new user
+app.post('/api/admin/users', requireAuth, async (c) => {
+  try {
+    const { env } = c;
+    const user = c.get('user');
+    
+    if (user.role !== 'Administrator') {
+      return c.json({ success: false, message: 'Unauthorized' }, 403);
+    }
+    
+    const { username, password, role, fullName } = await c.req.json();
+    
+    // Validate inputs
+    if (!username || !password || !role || !fullName) {
+      return c.json({ success: false, message: 'All fields are required' }, 400);
+    }
+    
+    // Check if username exists
+    const existing = await env.DB.prepare(`
+      SELECT id FROM users WHERE username = ?
+    `).bind(username).first();
+    
+    if (existing) {
+      return c.json({ success: false, message: 'Username already exists' }, 400);
+    }
+    
+    // Insert new user
+    await env.DB.prepare(`
+      INSERT INTO users (username, password, role, full_name, is_active)
+      VALUES (?, ?, ?, ?, 1)
+    `).bind(username, password, role, fullName).run();
+    
+    return c.json({ success: true, message: 'User created successfully' });
+  } catch (error: any) {
+    console.error('Create user error:', error);
+    return c.json({ success: false, message: error.message }, 500);
+  }
+});
+
+// Update user (block/unblock)
+app.put('/api/admin/users/:id/status', requireAuth, async (c) => {
+  try {
+    const { env } = c;
+    const user = c.get('user');
+    
+    if (user.role !== 'Administrator') {
+      return c.json({ success: false, message: 'Unauthorized' }, 403);
+    }
+    
+    const userId = c.req.param('id');
+    const { isActive } = await c.req.json();
+    
+    // Prevent blocking yourself
+    if (parseInt(userId) === user.id) {
+      return c.json({ success: false, message: 'Cannot block yourself' }, 400);
+    }
+    
+    await env.DB.prepare(`
+      UPDATE users SET is_active = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).bind(isActive ? 1 : 0, userId).run();
+    
+    return c.json({ success: true, message: 'User status updated' });
+  } catch (error: any) {
+    console.error('Update user status error:', error);
+    return c.json({ success: false, message: error.message }, 500);
+  }
+});
+
+// Delete user
+app.delete('/api/admin/users/:id', requireAuth, async (c) => {
+  try {
+    const { env } = c;
+    const user = c.get('user');
+    
+    if (user.role !== 'Administrator') {
+      return c.json({ success: false, message: 'Unauthorized' }, 403);
+    }
+    
+    const userId = c.req.param('id');
+    
+    // Prevent deleting yourself
+    if (parseInt(userId) === user.id) {
+      return c.json({ success: false, message: 'Cannot delete yourself' }, 400);
+    }
+    
+    await env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(userId).run();
+    
+    return c.json({ success: true, message: 'User deleted' });
+  } catch (error: any) {
+    console.error('Delete user error:', error);
+    return c.json({ success: false, message: error.message }, 500);
+  }
+});
+
+// Change user password
+app.put('/api/admin/users/:id/password', requireAuth, async (c) => {
+  try {
+    const { env } = c;
+    const user = c.get('user');
+    
+    if (user.role !== 'Administrator') {
+      return c.json({ success: false, message: 'Unauthorized' }, 403);
+    }
+    
+    const userId = c.req.param('id');
+    const { password } = await c.req.json();
+    
+    if (!password || password.length < 6) {
+      return c.json({ success: false, message: 'Password must be at least 6 characters' }, 400);
+    }
+    
+    await env.DB.prepare(`
+      UPDATE users SET password = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).bind(password, userId).run();
+    
+    return c.json({ success: true, message: 'Password updated' });
+  } catch (error: any) {
+    console.error('Update password error:', error);
+    return c.json({ success: false, message: error.message }, 500);
   }
 });
 
