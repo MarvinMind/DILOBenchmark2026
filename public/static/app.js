@@ -641,12 +641,14 @@ function showTab(tabName) {
     
     // Show/hide content divs
     document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
         content.classList.add('hidden');
     });
     
     const content = document.getElementById(tabName + 'Content');
     console.log('Looking for content:', tabName + 'Content', 'Found:', !!content);
     if (content) {
+        content.classList.add('active');
         content.classList.remove('hidden');
         console.log('Content classes after show:', content.className);
     }
