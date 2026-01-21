@@ -2087,18 +2087,33 @@ async function processAIImport() {
                                                    cellUpper.startsWith(patternUpper + ' ');
                             
                             if (isExactMatch || startsWithCode) {
-                                // Found label, look for numeric value in adjacent cells
+                                console.log(`  🔍 Found label "${pattern}" at row ${rowIdx + 1}, col ${colIdx + 1}`);
+                                
+                                // Found label, look for numeric value in adjacent cells (RIGHT and BELOW)
+                                // First try: Look to the RIGHT (offset 1-5)
                                 for (let offset = 1; offset <= 5; offset++) {
                                     const valueCell = row[colIdx + offset];
-                                    if (typeof valueCell === 'number' && valueCell > 0) {
-                                        console.log(`  ✅ Found ${pattern}: ${valueCell} at row ${rowIdx + 1}, col ${colIdx + offset + 1}`);
+                                    if (typeof valueCell === 'number' && valueCell >= 0) { // Allow zero values!
+                                        console.log(`  ✅ Found ${pattern}: ${valueCell} at row ${rowIdx + 1}, col ${colIdx + offset + 1} (offset ${offset})`);
                                         return valueCell;
                                     }
                                 }
+                                
+                                // Second try: Look BELOW (same column, next row)
+                                if (data[rowIdx + 1]) {
+                                    const valueBelowCell = data[rowIdx + 1][colIdx];
+                                    if (typeof valueBelowCell === 'number' && valueBelowCell >= 0) {
+                                        console.log(`  ✅ Found ${pattern}: ${valueBelowCell} BELOW at row ${rowIdx + 2}, col ${colIdx + 1}`);
+                                        return valueBelowCell;
+                                    }
+                                }
+                                
+                                console.log(`  ⚠️ Label found but no numeric value nearby for: ${pattern}`);
                             }
                         }
                     }
                 }
+                console.log(`  ❌ Label not found for: ${labelPatterns.join(', ')}`);
                 return 0;
             }
             
