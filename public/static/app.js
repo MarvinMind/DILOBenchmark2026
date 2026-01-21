@@ -605,26 +605,35 @@ function populateFilters() {
 
 // Tab switching
 function showTab(tabName) {
+    // Hide all tab content and remove active class
     document.querySelectorAll('.tab-content').forEach(tab => {
         tab.classList.remove('active');
+        tab.classList.add('hidden');
     });
     
+    // Update tab button styles
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('border-blue-600');
         btn.classList.add('border-transparent');
     });
     
-    const tab = document.getElementById(tabName + 'Tab');
-    if (tab) {
-        tab.classList.add('active');
+    // Show selected tab content
+    const content = document.getElementById(tabName + 'Content') || document.getElementById(tabName + 'Tab');
+    console.log('Looking for content:', tabName, 'Found:', !!content);
+    if (content) {
+        content.classList.add('active');
+        content.classList.remove('hidden');
+        console.log('Content classes after show:', content.className);
     }
     
+    // Highlight selected tab button
     const btn = document.querySelector(`[data-tab="${tabName}"]`);
     if (btn) {
         btn.classList.add('border-blue-600');
         btn.classList.remove('border-transparent');
     }
     
+    // Run tab-specific updates
     if (tabName === 'work') {
         updateWorkView();
     } else if (tabName === 'vaNva') {
@@ -637,20 +646,6 @@ function showTab(tabName) {
         // Load users when admin tab is shown
         console.log('Admin tab clicked - loading users...');
         loadUsers();
-    }
-    
-    // Show/hide content divs
-    document.querySelectorAll('.tab-content').forEach(content => {
-        content.classList.remove('active');
-        content.classList.add('hidden');
-    });
-    
-    const content = document.getElementById(tabName + 'Content');
-    console.log('Looking for content:', tabName + 'Content', 'Found:', !!content);
-    if (content) {
-        content.classList.add('active');
-        content.classList.remove('hidden');
-        console.log('Content classes after show:', content.className);
     }
 }
 
