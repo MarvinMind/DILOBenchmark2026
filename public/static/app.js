@@ -2759,10 +2759,11 @@ function getIndustryOptions(selected) {
     sortedIndustries.forEach(industry => {
         const isFromImport = importIndustries.has(industry) && !industries.includes(industry);
         const label = isFromImport ? `${industry} (New)` : industry;
-        html += `<option value="${industry}" ${industry === selected ? 'selected' : ''}>${industry}</option>`;
+        html += `<option value="${industry}" ${industry === selected ? 'selected' : ''}>${label}</option>`;
     });
     
     // Add custom value if it doesn't exist in the list
+    const isCustom = selected && selected.trim() && !sortedIndustries.includes(selected);
     if (isCustom) {
         html += `<option value="${selected}" selected>${selected} (Custom)</option>`;
     }
