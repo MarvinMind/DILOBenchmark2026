@@ -2006,10 +2006,18 @@ async function processAIImport() {
         const file = files[i];
         progressText.textContent = `Analyzing ${i + 1} of ${files.length} files: ${file.name}`;
         
+        console.log(`\n${'='.repeat(80)}`);
+        console.log(`📁 Processing file ${i + 1}/${files.length}: ${file.name}`);
+        console.log(`${'='.repeat(80)}`);
+        
         try {
             // Read the Excel file
+            console.log('📖 Reading Excel file...');
             const arrayBuffer = await file.arrayBuffer();
+            console.log(`✅ File read successfully (${arrayBuffer.byteLength} bytes)`);
+            
             const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+            console.log(`✅ Workbook parsed. Sheets: ${workbook.SheetNames.join(', ')}`);
             
             // Check for required sheets
             if (!workbook.Sheets['DILO']) {
@@ -2527,14 +2535,26 @@ async function processAIImport() {
                     aiSuggestedFields: ['REGION', 'COUNTRY', 'STREAM', 'INDUSTRY 1']
                 };
                 
+                console.log('\n📦 Created DILO entry:');
+                console.log(`  TYPE: ${diloEntry.TYPE}`);
+                console.log(`  VA: ${diloEntry.VA}, BVA: ${diloEntry.BVA}, NVA: ${diloEntry.NVA}`);
+                console.log(`  AS: ${diloEntry.AS}, PS: ${diloEntry.PS}, TR: ${diloEntry.TR}`);
+                console.log(`  AD: ${diloEntry.AD}, MW: ${diloEntry.MW}, TL: ${diloEntry.TL}, AV: ${diloEntry.AV}`);
+                
                 importedDilos.push(diloEntry);
+                console.log(`✅ DILO added to import list. Total DILOs: ${importedDilos.length}`);
             }
             
         } catch (error) {
-            console.error('Error processing file:', error);
+            console.error('❌ Error processing file:', error);
+            console.error('Error stack:', error.stack);
             alert(`Error processing ${file.name}: ${error.message}`);
         }
     }
+    
+    console.log(`\n${'='.repeat(80)}`);
+    console.log(`📊 IMPORT COMPLETE: ${importedDilos.length} DILO(s) processed`);
+    console.log(`${'='.repeat(80)}\n`);
     
     // Hide progress
     progressDiv.classList.add('hidden');
