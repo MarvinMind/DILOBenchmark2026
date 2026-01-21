@@ -579,7 +579,10 @@ export function renderAppPage(username: string, role: string) {
             
             <!-- AI Import Results Table -->
             <div id="importResultsSection" class="mt-6 hidden">
-                <div class="mb-4 flex gap-3">
+                <div class="mb-4 flex gap-3 flex-wrap">
+                    <button onclick="copyFirstRowToAll()" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">
+                        <i class="fas fa-copy mr-2"></i>Copy First Row to All
+                    </button>
                     <button onclick="compareImportedData()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
                         <i class="fas fa-chart-bar mr-2"></i>Compare to Benchmarks
                     </button>

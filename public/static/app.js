@@ -2686,7 +2686,44 @@ function getRegionOptions(selected) {
 }
 
 function getCountryOptions(selected) {
-    const countries = filterOptions.countries || [];
+    const dbCountries = filterOptions.countries || [];
+    
+    // Comprehensive list of all countries
+    const ALL_COUNTRIES = [
+        "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda",
+        "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahamas",
+        "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize",
+        "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil",
+        "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia",
+        "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China",
+        "Colombia", "Comoros", "Congo (Congo-Brazzaville)", "Congo (DRC)", "Costa Rica", "Croatia",
+        "Cuba", "Cyprus", "Czech Republic", "Denmark", "Djibouti", "Dominica",
+        "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea",
+        "Estonia", "Eswatini", "Ethiopia", "Fiji", "Finland", "France",
+        "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece",
+        "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana", "Haiti",
+        "Honduras", "Hong Kong", "Hungary", "Iceland", "India", "Indonesia",
+        "Iran", "Iraq", "Ireland", "Israel", "Italy", "Jamaica",
+        "Japan", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kosovo",
+        "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho",
+        "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Madagascar",
+        "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands",
+        "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco",
+        "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar (Burma)", "Namibia",
+        "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger",
+        "Nigeria", "North Korea", "North Macedonia", "Norway", "Oman", "Pakistan",
+        "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru",
+        "Philippines", "Poland", "Portugal", "Qatar", "Romania", "Russia",
+        "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino",
+        "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone",
+        "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa",
+        "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname",
+        "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania",
+        "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia",
+        "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates",
+        "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City",
+        "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe"
+    ];
     
     // Collect all unique countries from current import batch
     const importCountries = new Set();
@@ -2696,15 +2733,21 @@ function getCountryOptions(selected) {
         }
     });
     
-    // Merge database countries with import countries
-    const allCountries = new Set([...countries.filter(c => c !== 'All'), ...importCountries]);
+    // Merge: All Countries + DB Countries + Import Countries
+    const allCountries = new Set([...ALL_COUNTRIES, ...dbCountries.filter(c => c !== 'All'), ...importCountries]);
     const sortedCountries = Array.from(allCountries).sort();
     
     let html = '<option value="">Select...</option>';
     
     sortedCountries.forEach(country => {
-        const isFromImport = importCountries.has(country) && !countries.includes(country);
-        const label = isFromImport ? `${country} (New)` : country;
+        const isInDB = dbCountries.includes(country);
+        const isFromImport = importCountries.has(country) && !isInDB;
+        let label = country;
+        if (isFromImport) {
+            label = `${country} (New)`;
+        } else if (!isInDB && !ALL_COUNTRIES.includes(country)) {
+            label = `${country} (Custom)`;
+        }
         html += `<option value="${country}" ${country === selected ? 'selected' : ''}>${label}</option>`;
     });
     
@@ -2825,6 +2868,43 @@ function deleteImportedDilo(index) {
         importedDilos.splice(index, 1);
         displayImportedDilos();
     }
+}
+
+// Copy first row fields to all other DILOs
+function copyFirstRowToAll() {
+    if (importedDilos.length === 0) {
+        alert('No DILOs to copy.');
+        return;
+    }
+    
+    if (importedDilos.length === 1) {
+        alert('Only one DILO imported. Nothing to copy to.');
+        return;
+    }
+    
+    const firstDilo = importedDilos[0];
+    const fieldsToCopy = ['REGION', 'COUNTRY', 'STREAM', 'INDUSTRY 1', 'INDUSTRY 2'];
+    
+    // Check if first DILO has required fields filled
+    const emptyFields = fieldsToCopy.filter(field => !firstDilo[field] || firstDilo[field].trim() === '');
+    if (emptyFields.length > 0) {
+        alert(`Please fill in the following fields in the first DILO before copying:\n${emptyFields.join(', ')}`);
+        return;
+    }
+    
+    if (!confirm(`Copy Region, Country, Workstream, and Industry from first DILO to all ${importedDilos.length - 1} remaining DILOs?`)) {
+        return;
+    }
+    
+    // Copy fields from first DILO to all others
+    for (let i = 1; i < importedDilos.length; i++) {
+        fieldsToCopy.forEach(field => {
+            importedDilos[i][field] = firstDilo[field];
+        });
+    }
+    
+    displayImportedDilos();
+    alert(`✅ Copied fields from first DILO to ${importedDilos.length - 1} other DILO(s)!`);
 }
 
 // Compare imported data to benchmarks
