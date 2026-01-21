@@ -635,6 +635,7 @@ function showTab(tabName) {
         // Data entry tab - nothing to refresh
     } else if (tabName === 'admin') {
         // Load users when admin tab is shown
+        console.log('Admin tab clicked - loading users...');
         loadUsers();
     }
     
@@ -644,8 +645,10 @@ function showTab(tabName) {
     });
     
     const content = document.getElementById(tabName + 'Content');
+    console.log('Looking for content:', tabName + 'Content', 'Found:', !!content);
     if (content) {
         content.classList.remove('hidden');
+        console.log('Content classes after show:', content.className);
     }
 }
 
@@ -3219,9 +3222,13 @@ function renderIndustryHeatmap() {
 
 // Load all users (admin only)
 async function loadUsers() {
+    console.log('loadUsers() called');
     try {
+        console.log('Fetching /api/admin/users...');
         const response = await fetch('/api/admin/users');
+        console.log('Response status:', response.status);
         const data = await response.json();
+        console.log('Response data:', data);
         
         if (!response.ok) {
             if (response.status === 403) {
@@ -3231,6 +3238,7 @@ async function loadUsers() {
             throw new Error(data.message || 'Failed to load users');
         }
         
+        console.log('Calling displayUsers with', data.users?.length, 'users');
         displayUsers(data.users || []);
     } catch (error) {
         console.error('Load users error:', error);
@@ -3241,10 +3249,12 @@ async function loadUsers() {
 
 // Display users in table
 function displayUsers(users) {
+    console.log('displayUsers() called with', users.length, 'users');
     const tbody = document.getElementById('usersTableBody');
     const loading = document.getElementById('usersLoadingMessage');
     const empty = document.getElementById('usersEmptyMessage');
     
+    console.log('Table elements found:', {tbody: !!tbody, loading: !!loading, empty: !!empty});
     loading.classList.add('hidden');
     
     if (users.length === 0) {
