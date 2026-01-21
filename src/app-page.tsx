@@ -313,6 +313,9 @@ export function renderAppPage(username: string, role: string) {
                 <button onclick="showTab('import')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="import">
                     <i class="fas fa-file-import mr-2"></i>AI Import
                 </button>
+                <button onclick="showTab('admin')" class="tab-btn px-4 py-2 font-medium border-b-2 border-transparent hover:border-gray-300" data-tab="admin" id="adminTabBtn" style="display: none;">
+                    <i class="fas fa-users-cog mr-2"></i>Admin Panel
+                </button>
             </nav>
         </div>
         
@@ -643,6 +646,75 @@ export function renderAppPage(username: string, role: string) {
             </div>
         </div>
         
+        <!-- Admin Panel Tab -->
+        <div id="adminContent" class="tab-content hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold mb-2"><i class="fas fa-users-cog mr-2"></i>User Management</h2>
+                <p class="text-gray-600">Manage system users, create new accounts, block/unblock users, and reset passwords.</p>
+            </div>
+            
+            <!-- Create User Section -->
+            <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <h3 class="text-lg font-semibold mb-4"><i class="fas fa-user-plus mr-2"></i>Create New User</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Username *</label>
+                        <input type="text" id="newUsername" placeholder="username" class="w-full p-2 border rounded" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Full Name *</label>
+                        <input type="text" id="newFullName" placeholder="John Smith" class="w-full p-2 border rounded" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Password * (min 6 characters)</label>
+                        <input type="password" id="newPassword" placeholder="******" class="w-full p-2 border rounded" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Role *</label>
+                        <select id="newRole" class="w-full p-2 border rounded">
+                            <option value="Administrator">Administrator</option>
+                            <option value="Senior Consultant">Senior Consultant</option>
+                            <option value="Consultant" selected>Consultant</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="createUser()" class="bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">
+                    <i class="fas fa-plus mr-2"></i>Create User
+                </button>
+            </div>
+            
+            <!-- Users Table -->
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="p-4 bg-gray-50 border-b">
+                    <h3 class="text-lg font-semibold"><i class="fas fa-users mr-2"></i>Current Users</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="p-3 text-left text-sm font-semibold">ID</th>
+                                <th class="p-3 text-left text-sm font-semibold">Username</th>
+                                <th class="p-3 text-left text-sm font-semibold">Full Name</th>
+                                <th class="p-3 text-left text-sm font-semibold">Role</th>
+                                <th class="p-3 text-left text-sm font-semibold">Status</th>
+                                <th class="p-3 text-left text-sm font-semibold">Created</th>
+                                <th class="p-3 text-left text-sm font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="divide-y divide-gray-200">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="usersLoadingMessage" class="p-8 text-center text-gray-500">
+                    <i class="fas fa-spinner fa-spin mr-2"></i>Loading users...
+                </div>
+                <div id="usersEmptyMessage" class="p-8 text-center text-gray-500 hidden">
+                    No users found.
+                </div>
+            </div>
+        </div>
+        
         <!-- AI Analysis Section -->
         <div class="mt-8 border-t pt-6">
             <details class="bg-white dark:bg-gray-800 rounded-lg p-4 shadow">
@@ -726,8 +798,20 @@ export function renderAppPage(username: string, role: string) {
         </div>
     </div>
 
+    <script>
+        // Make user role available to JavaScript
+        window.currentUserRole = '${role}';
+        window.currentUsername = '${username}';
+    </script>
     <script src="/static/app.js"></script>
     <script>
+        // Show admin tab only for administrators
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.currentUserRole === 'Administrator') {
+                document.getElementById('adminTabBtn').style.display = 'block';
+            }
+        });
+        
         // User Management Functions
         function openUserManagement() {
             document.getElementById('userManagementModal').classList.remove('hidden');

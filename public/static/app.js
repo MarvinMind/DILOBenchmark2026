@@ -633,6 +633,19 @@ function showTab(tabName) {
         updateProcessView();
     } else if (tabName === 'entry') {
         // Data entry tab - nothing to refresh
+    } else if (tabName === 'admin') {
+        // Load users when admin tab is shown
+        loadUsers();
+    }
+    
+    // Show/hide content divs
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.add('hidden');
+    });
+    
+    const content = document.getElementById(tabName + 'Content');
+    if (content) {
+        content.classList.remove('hidden');
     }
 }
 
@@ -3198,4 +3211,237 @@ function renderIndustryHeatmap() {
     };
     
     Plotly.newPlot('industryHeatmapContainer', [trace], layout, { responsive: true });
+}
+
+// ==========================================
+// USER MANAGEMENT FUNCTIONS
+// ==========================================
+
+// Load all users (admin only)
+async function loadUsers() {
+    try {
+        const response = await fetch('/api/admin/users');
+        const data = await response.json();
+        
+        if (!response.ok) {
+            if (response.status === 403) {
+                alert('Access denied. Admin privileges required.');
+                return;
+            }
+            throw new Error(data.message || 'Failed to load users');
+        }
+        
+        displayUsers(data.users || []);
+    } catch (error) {
+        console.error('Load users error:', error);
+        document.getElementById('usersLoadingMessage').innerHTML = 
+            `<i class="fas fa-exclamation-triangle text-red-500 mr-2"></i>Error loading users: ${error.message}`;
+    }
+}
+
+// Display users in table
+function displayUsers(users) {
+    const tbody = document.getElementById('usersTableBody');
+    const loading = document.getElementById('usersLoadingMessage');
+    const empty = document.getElementById('usersEmptyMessage');
+    
+    loading.classList.add('hidden');
+    
+    if (users.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+    }
+    
+    empty.classList.add('hidden');
+    
+    tbody.innerHTML = users.map(user => {
+        const statusClass = user.isActive ? 'text-green-600 bg-green-50' : 'text-red-600 bg-red-50';
+        const statusIcon = user.isActive ? 'fa-check-circle' : 'fa-ban';
+        const createdDate = new Date(user.createdAt).toLocaleDateString();
+        
+        return `
+            <tr class="hover:bg-gray-50">
+                <td class="p-3 text-sm">${user.id}</td>
+                <td class="p-3 text-sm font-medium">${user.username}</td>
+                <td class="p-3 text-sm">${user.fullName}</td>
+                <td class="p-3 text-sm">
+                    <span class="px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">${user.role}</span>
+                </td>
+                <td class="p-3 text-sm">
+                    <span class="px-2 py-1 rounded text-xs ${statusClass}">
+                        <i class="fas ${statusIcon} mr-1"></i>
+                        ${user.isActive ? 'Active' : 'Blocked'}
+                    </span>
+                </td>
+                <td class="p-3 text-sm text-gray-600">${createdDate}</td>
+                <td class="p-3 text-sm">
+                    <div class="flex gap-2">
+                        <button onclick="toggleUserStatus(${user.id}, ${user.isActive})" 
+                                class="px-3 py-1 rounded text-xs ${user.isActive ? 'bg-orange-600 hover:bg-orange-700' : 'bg-green-600 hover:bg-green-700'} text-white"
+                                title="${user.isActive ? 'Block User' : 'Unblock User'}">
+                            <i class="fas ${user.isActive ? 'fa-ban' : 'fa-check'}"></i>
+                        </button>
+                        <button onclick="changePassword(${user.id}, '${user.username}')" 
+                                class="px-3 py-1 rounded text-xs bg-blue-600 hover:bg-blue-700 text-white"
+                                title="Change Password">
+                            <i class="fas fa-key"></i>
+                        </button>
+                        <button onclick="deleteUser(${user.id}, '${user.username}')" 
+                                class="px-3 py-1 rounded text-xs bg-red-600 hover:bg-red-700 text-white"
+                                title="Delete User">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// Create new user
+async function createUser() {
+    const username = document.getElementById('newUsername').value.trim();
+    const password = document.getElementById('newPassword').value;
+    const fullName = document.getElementById('newFullName').value.trim();
+    const role = document.getElementById('newRole').value;
+    
+    // Validate inputs
+    if (!username) {
+        alert('Username is required');
+        return;
+    }
+    
+    if (!password || password.length < 6) {
+        alert('Password must be at least 6 characters');
+        return;
+    }
+    
+    if (!fullName) {
+        alert('Full name is required');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/admin/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, role, fullName })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.message || 'Failed to create user');
+        }
+        
+        alert('✅ User created successfully!');
+        
+        // Clear form
+        document.getElementById('newUsername').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('newFullName').value = '';
+        document.getElementById('newRole').value = 'Consultant';
+        
+        // Reload users
+        loadUsers();
+    } catch (error) {
+        alert('Error creating user: ' + error.message);
+    }
+}
+
+// Toggle user status (block/unblock)
+async function toggleUserStatus(userId, currentStatus) {
+    const action = currentStatus ? 'block' : 'unblock';
+    
+    if (!confirm(`Are you sure you want to ${action} this user?`)) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/admin/users/${userId}/status`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isActive: !currentStatus })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.message || `Failed to ${action} user`);
+        }
+        
+        alert(`✅ User ${action}ed successfully!`);
+        loadUsers();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+// Change user password
+async function changePassword(userId, username) {
+    const password = prompt(`Enter new password for "${username}" (min 6 characters):`);
+    
+    if (!password) {
+        return; // User cancelled
+    }
+    
+    if (password.length < 6) {
+        alert('Password must be at least 6 characters');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/admin/users/${userId}/password`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.message || 'Failed to change password');
+        }
+        
+        alert('✅ Password updated successfully!');
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+// Delete user
+async function deleteUser(userId, username) {
+    if (!confirm(`⚠️ Are you sure you want to permanently delete user "${username}"?\n\nThis action cannot be undone!`)) {
+        return;
+    }
+    
+    // Double confirmation for safety
+    if (!confirm(`Type "DELETE" to confirm deletion of user "${username}"`)) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/admin/users/${userId}`, {
+            method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.message || 'Failed to delete user');
+        }
+        
+        alert('✅ User deleted successfully!');
+        loadUsers();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+// Show admin tab only for administrators
+function checkAdminAccess() {
+    // This will be called when the page loads
+    // The backend will control actual access, this just hides/shows the tab
+    // Note: Admin access is enforced on the backend
 }
