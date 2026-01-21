@@ -166,7 +166,6 @@ export function renderAppPage(username: string, role: string) {
                 <div class="user-name">${username}</div>
                 <div class="user-role">${role}</div>
             </div>
-            ${role === 'Administrator' ? '<button onclick="openUserManagement()" class="logout-btn" style="margin-right: 8px;"><i class="fas fa-user-plus mr-2"></i>Create User</button>' : ''}
             <button onclick="handleLogout()" class="logout-btn">
                 <i class="fas fa-sign-out-alt mr-2"></i>Logout
             </button>
@@ -740,64 +739,6 @@ export function renderAppPage(username: string, role: string) {
         </div>
     </div>
 
-    <!-- User Management Modal -->
-    <div id="userManagementModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[2000] hidden">
-        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="text-2xl font-bold">Create New User</h3>
-                <button onclick="closeUserManagement()" class="text-gray-500 hover:text-gray-700">
-                    <i class="fas fa-times text-xl"></i>
-                </button>
-            </div>
-            
-            <form id="createUserForm" onsubmit="return createNewUser(event)">
-                <div class="mb-4">
-                    <label class="block text-sm font-medium mb-2">Username</label>
-                    <input type="text" id="newUsername" required 
-                           class="w-full p-3 border rounded"
-                           placeholder="Enter username">
-                </div>
-                
-                <div class="mb-4">
-                    <label class="block text-sm font-medium mb-2">Full Name</label>
-                    <input type="text" id="newFullName" required 
-                           class="w-full p-3 border rounded"
-                           placeholder="Enter full name">
-                </div>
-                
-                <div class="mb-4">
-                    <label class="block text-sm font-medium mb-2">Role</label>
-                    <select id="newRole" required 
-                            class="w-full p-3 border rounded">
-                        <option value="Consultant">Consultant</option>
-                        <option value="Senior Consultant">Senior Consultant</option>
-                        <option value="Administrator">Administrator</option>
-                    </select>
-                </div>
-                
-                <div class="mb-6">
-                    <label class="block text-sm font-medium mb-2">Password</label>
-                    <input type="password" id="newPassword" required 
-                           class="w-full p-3 border rounded"
-                           placeholder="Enter password" minlength="6">
-                    <p class="text-xs text-gray-500 mt-1">Minimum 6 characters</p>
-                </div>
-                
-                <div class="flex gap-3">
-                    <button type="submit" class="flex-1 bg-blue-600 text-white px-6 py-3 rounded hover:bg-blue-700 font-medium">
-                        <i class="fas fa-user-plus mr-2"></i>Create User
-                    </button>
-                    <button type="button" onclick="closeUserManagement()" 
-                            class="flex-1 bg-gray-300 text-gray-800 px-6 py-3 rounded hover:bg-gray-400 font-medium">
-                        Cancel
-                    </button>
-                </div>
-            </form>
-            
-            <div id="userCreationMessage" class="mt-4 p-3 rounded hidden"></div>
-        </div>
-    </div>
-
     <script>
         // Make user role available to JavaScript
         window.currentUserRole = '${role}';
@@ -811,62 +752,6 @@ export function renderAppPage(username: string, role: string) {
                 document.getElementById('adminTabBtn').style.display = 'block';
             }
         });
-        
-        // User Management Functions
-        function openUserManagement() {
-            document.getElementById('userManagementModal').classList.remove('hidden');
-            document.getElementById('createUserForm').reset();
-            document.getElementById('userCreationMessage').classList.add('hidden');
-        }
-        
-        function closeUserManagement() {
-            document.getElementById('userManagementModal').classList.add('hidden');
-        }
-        
-        async function createNewUser(event) {
-            event.preventDefault();
-            
-            const username = document.getElementById('newUsername').value;
-            const fullName = document.getElementById('newFullName').value;
-            const role = document.getElementById('newRole').value;
-            const password = document.getElementById('newPassword').value;
-            
-            const messageDiv = document.getElementById('userCreationMessage');
-            
-            try {
-                const response = await fetch('/api/users/create', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ username, fullName, role, password })
-                });
-                
-                const data = await response.json();
-                
-                if (response.ok) {
-                    messageDiv.className = 'mt-4 p-3 rounded bg-green-100 text-green-800';
-                    messageDiv.textContent = data.message || 'User created successfully!';
-                    messageDiv.classList.remove('hidden');
-                    
-                    setTimeout(() => {
-                        closeUserManagement();
-                    }, 2000);
-                } else {
-                    messageDiv.className = 'mt-4 p-3 rounded bg-red-100 text-red-800';
-                    messageDiv.textContent = data.message || 'Failed to create user';
-                    messageDiv.classList.remove('hidden');
-                }
-            } catch (error) {
-                console.error('Error creating user:', error);
-                messageDiv.className = 'mt-4 p-3 rounded bg-red-100 text-red-800';
-                messageDiv.textContent = 'An error occurred. Please try again.';
-                messageDiv.classList.remove('hidden');
-            }
-            
-            return false;
-        }
-
         // Logout handler
         async function handleLogout() {
             if (!confirm('Are you sure you want to logout?')) {
