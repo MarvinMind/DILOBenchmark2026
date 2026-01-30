@@ -737,14 +737,19 @@ app.get('/api/debug/users', async (c) => {
       });
     }
     
+    // Get table structure first
+    const tableInfo = await DB.prepare(`
+      PRAGMA table_info(users)
+    `).all();
+    
     // Get all users (without exposing passwords in production, just count and usernames)
     const users = await DB.prepare(`
-      SELECT id, username, role, full_name, is_active, created_at 
-      FROM users
+      SELECT * FROM users
     `).all();
     
     return c.json({ 
       tableExists: true,
+      columns: tableInfo.results || [],
       userCount: users.results?.length || 0,
       users: users.results || []
     });
