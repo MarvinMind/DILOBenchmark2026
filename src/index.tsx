@@ -714,6 +714,49 @@ app.delete('/api/benchmarks', requireAuth, async (c) => {
 });
 
 // ==========================================
+// DEBUG ENDPOINT - Check Users Table
+// ==========================================
+app.get('/api/debug/users', async (c) => {
+  try {
+    const { env } = c;
+    const DB = env.DB;
+    
+    if (!DB) {
+      return c.json({ error: 'Database not configured' }, 500);
+    }
+    
+    // Check if users table exists
+    const tableCheck = await DB.prepare(`
+      SELECT name FROM sqlite_master WHERE type='table' AND name='users'
+    `).first();
+    
+    if (!tableCheck) {
+      return c.json({ 
+        error: 'users table does not exist',
+        hint: 'Run the migration SQL in Cloudflare D1 Console'
+      });
+    }
+    
+    // Get all users (without exposing passwords in production, just count and usernames)
+    const users = await DB.prepare(`
+      SELECT id, username, role, full_name, is_active, created_at 
+      FROM users
+    `).all();
+    
+    return c.json({ 
+      tableExists: true,
+      userCount: users.results?.length || 0,
+      users: users.results || []
+    });
+  } catch (error: any) {
+    return c.json({ 
+      error: error.message,
+      hint: 'Database query failed - check table structure'
+    }, 500);
+  }
+});
+
+// ==========================================
 // USER MANAGEMENT API (Admin Only)
 // ==========================================
 
