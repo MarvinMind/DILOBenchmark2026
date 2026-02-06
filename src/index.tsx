@@ -758,21 +758,43 @@ app.get('/health', async (c) => {
     try {
       const DB = env.DB;
       if (DB) {
-        const userCheck = await DB.prepare(`
-          SELECT COUNT(*) as count FROM users WHERE is_active = 1
-        `).first();
+        // Try new schema first (is_active), fall back to old schema (is_admin)
+        let userCheck;
+        try {
+          userCheck = await DB.prepare(`
+            SELECT COUNT(*) as count FROM users WHERE is_active = 1
+          `).first();
+        } catch (e: any) {
+          // If is_active doesn't exist, try is_admin (old schema)
+          if (e.message?.includes('no such column: is_active')) {
+            userCheck = await DB.prepare(`
+              SELECT COUNT(*) as count FROM users WHERE is_admin = 1
+            `).first();
+            checks.checks.users = {
+              status: 'warn',
+              message: 'Users table using old schema (is_admin instead of is_active)',
+              active_users: userCheck?.count || 0,
+              hint: 'Run migration SQL to update table structure'
+            };
+            checks.status = 'degraded';
+          } else {
+            throw e;
+          }
+        }
         
-        checks.checks.users = {
-          status: 'pass',
-          message: 'Users table accessible',
-          active_users: userCheck?.count || 0
-        };
+        if (!checks.checks.users) {
+          checks.checks.users = {
+            status: 'pass',
+            message: 'Users table accessible',
+            active_users: userCheck?.count || 0
+          };
 
-        // Warn if no active users
-        if ((userCheck?.count || 0) === 0) {
-          checks.checks.users.status = 'warn';
-          checks.checks.users.message = 'No active users found';
-          checks.status = 'degraded';
+          // Warn if no active users
+          if ((userCheck?.count || 0) === 0) {
+            checks.checks.users.status = 'warn';
+            checks.checks.users.message = 'No active users found';
+            checks.status = 'degraded';
+          }
         }
       }
     } catch (error: any) {
