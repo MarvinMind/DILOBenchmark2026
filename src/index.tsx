@@ -5,6 +5,16 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { getLoginPage } from './login-page';
 import { renderAppPage } from './app-page';
 import { validateUser, createSession, getSession, destroySession, getUserByUsername } from './auth';
+import { 
+  healDatabase, 
+  validateUserResilient, 
+  getUserByUsernameResilient, 
+  getAllUsersResilient,
+  createUserResilient,
+  checkDatabaseHealth,
+  normalizeUser,
+  type ResilientUser
+} from './db-resilience';
 
 type Env = {
   OPENAI_API_KEY: string;
@@ -14,6 +24,34 @@ type Env = {
 };
 
 const app = new Hono<{ Bindings: Env }>();
+
+// D1 Auto-healing middleware - runs on every request to detect and fix schema issues
+let lastHealCheck = 0;
+const HEAL_CHECK_INTERVAL = 60000; // Check every 60 seconds
+
+app.use('*', async (c, next) => {
+  const now = Date.now();
+  
+  // Only run healing check every 60 seconds to avoid performance impact
+  if (now - lastHealCheck > HEAL_CHECK_INTERVAL) {
+    lastHealCheck = now;
+    const { env } = c;
+    const DB = env.DB;
+    
+    if (DB) {
+      try {
+        const { healed, issues } = await healDatabase(DB);
+        if (healed || issues.length > 0) {
+          console.error('[D1_SCHEMA_ISSUE] Auto-healing triggered:', { healed, issues });
+        }
+      } catch (error: any) {
+        console.error('[D1_SCHEMA_ISSUE] Auto-healing failed:', error.message);
+      }
+    }
+  }
+  
+  await next();
+});
 
 // CORS and static files
 app.use('/api/*', cors());
@@ -108,10 +146,14 @@ app.post('/api/login', async (c) => {
     const body = await c.req.json();
     const { username, password } = body;
     
-    const user = await validateUser(username, password, DB);
+    // Use resilient validation with fallback chains for D1 schema changes
+    const user = await validateUserResilient(username, password, DB);
     if (!user) {
+      console.log('[D1_SCHEMA_ISSUE] Login failed for user:', username);
       return c.json({ success: false, message: 'Invalid username or password' }, 401);
     }
+    
+    console.log('[D1_SCHEMA_ISSUE] Login successful for user:', username, 'with schema:', user.role ? 'new' : 'old');
     
     const sessionToken = await createSession(username, SESSIONS);
     setCookie(c, 'session', sessionToken, {
@@ -754,45 +796,45 @@ app.get('/health', async (c) => {
       checks.status = 'unhealthy';
     }
 
-    // 2. Check Users Table
+    // 2. Check Users Table with D1 Schema Detection
     try {
       const DB = env.DB;
       if (DB) {
-        // Try new schema first (is_active), fall back to old schema (is_admin)
-        let userCheck;
-        try {
-          userCheck = await DB.prepare(`
-            SELECT COUNT(*) as count FROM users WHERE is_active = 1
-          `).first();
-        } catch (e: any) {
-          // If is_active doesn't exist, try is_admin (old schema)
-          if (e.message?.includes('no such column: is_active')) {
-            userCheck = await DB.prepare(`
-              SELECT COUNT(*) as count FROM users WHERE is_admin = 1
-            `).first();
-            checks.checks.users = {
-              status: 'warn',
-              message: 'Users table using old schema (is_admin instead of is_active)',
-              active_users: userCheck?.count || 0,
-              hint: 'Run migration SQL to update table structure'
-            };
-            checks.status = 'degraded';
-          } else {
-            throw e;
-          }
-        }
+        const dbHealth = await checkDatabaseHealth(DB);
+        const usersTable = dbHealth.tables.find(t => t.name === 'users');
         
-        if (!checks.checks.users) {
+        if (!usersTable || !usersTable.exists) {
           checks.checks.users = {
-            status: 'pass',
-            message: 'Users table accessible',
-            active_users: userCheck?.count || 0
+            status: 'fail',
+            message: 'Users table missing - will auto-heal on next request',
+            hint: '[D1_SCHEMA_ISSUE] Table will be recreated automatically'
+          };
+          checks.status = 'unhealthy';
+        } else {
+          const users = await getAllUsersResilient(DB);
+          const activeUsers = users.filter(u => u.isActive).length;
+          
+          const columns = usersTable.columns || [];
+          const hasNewSchema = columns.includes('role') && columns.includes('full_name') && columns.includes('is_active');
+          const hasOldSchema = columns.includes('is_admin') || columns.includes('password_hash');
+          
+          checks.checks.users = {
+            status: activeUsers > 0 ? (hasOldSchema && !hasNewSchema ? 'warn' : 'pass') : 'warn',
+            message: hasOldSchema && !hasNewSchema 
+              ? 'Users table using old/mixed schema - resilience layer active'
+              : 'Users table accessible with resilient fallbacks',
+            active_users: activeUsers,
+            total_users: users.length,
+            schema_type: hasOldSchema && !hasNewSchema ? 'legacy' : hasNewSchema ? 'current' : 'mixed',
+            columns: columns,
+            d1_resilience: 'active'
           };
 
-          // Warn if no active users
-          if ((userCheck?.count || 0) === 0) {
+          if (activeUsers === 0) {
             checks.checks.users.status = 'warn';
             checks.checks.users.message = 'No active users found';
+            checks.status = 'degraded';
+          } else if (hasOldSchema && !hasNewSchema) {
             checks.status = 'degraded';
           }
         }
@@ -800,7 +842,8 @@ app.get('/health', async (c) => {
     } catch (error: any) {
       checks.checks.users = {
         status: 'fail',
-        message: `Users table error: ${error.message}`
+        message: `[D1_SCHEMA_ISSUE] Users table error: ${error.message}`,
+        hint: 'Will attempt auto-healing'
       };
       checks.status = 'unhealthy';
     }
