@@ -714,6 +714,156 @@ app.delete('/api/benchmarks', requireAuth, async (c) => {
 });
 
 // ==========================================
+// HEALTH CHECK ENDPOINT
+// ==========================================
+app.get('/health', async (c) => {
+  const startTime = Date.now();
+  const checks: any = {
+    timestamp: new Date().toISOString(),
+    status: 'healthy',
+    checks: {},
+    response_time_ms: 0
+  };
+
+  try {
+    const { env } = c;
+
+    // 1. Check D1 Database Connection
+    try {
+      const DB = env.DB;
+      if (!DB) {
+        checks.checks.database = { status: 'fail', message: 'D1 Database not configured' };
+        checks.status = 'unhealthy';
+      } else {
+        // Test query - check if benchmarks table exists and has data
+        const benchmarkCheck = await DB.prepare(`
+          SELECT COUNT(*) as count FROM benchmarks LIMIT 1
+        `).first();
+        
+        checks.checks.database = {
+          status: 'pass',
+          message: 'D1 Database connected',
+          benchmark_records: benchmarkCheck?.count || 0
+        };
+      }
+    } catch (error: any) {
+      checks.checks.database = {
+        status: 'fail',
+        message: `Database error: ${error.message}`
+      };
+      checks.status = 'unhealthy';
+    }
+
+    // 2. Check Users Table
+    try {
+      const DB = env.DB;
+      if (DB) {
+        const userCheck = await DB.prepare(`
+          SELECT COUNT(*) as count FROM users WHERE is_active = 1
+        `).first();
+        
+        checks.checks.users = {
+          status: 'pass',
+          message: 'Users table accessible',
+          active_users: userCheck?.count || 0
+        };
+
+        // Warn if no active users
+        if ((userCheck?.count || 0) === 0) {
+          checks.checks.users.status = 'warn';
+          checks.checks.users.message = 'No active users found';
+          checks.status = 'degraded';
+        }
+      }
+    } catch (error: any) {
+      checks.checks.users = {
+        status: 'fail',
+        message: `Users table error: ${error.message}`
+      };
+      checks.status = 'unhealthy';
+    }
+
+    // 3. Check KV Namespace (Sessions)
+    try {
+      const SESSIONS = env.SESSIONS;
+      if (!SESSIONS) {
+        checks.checks.sessions = { status: 'fail', message: 'KV Sessions namespace not configured' };
+        checks.status = 'unhealthy';
+      } else {
+        // Test KV write/read
+        const testKey = `health-check-${Date.now()}`;
+        await SESSIONS.put(testKey, 'test', { expirationTtl: 60 });
+        const testValue = await SESSIONS.get(testKey);
+        await SESSIONS.delete(testKey);
+        
+        checks.checks.sessions = {
+          status: testValue === 'test' ? 'pass' : 'fail',
+          message: testValue === 'test' ? 'KV Sessions working' : 'KV read/write failed'
+        };
+        
+        if (testValue !== 'test') {
+          checks.status = 'unhealthy';
+        }
+      }
+    } catch (error: any) {
+      checks.checks.sessions = {
+        status: 'fail',
+        message: `KV Sessions error: ${error.message}`
+      };
+      checks.status = 'unhealthy';
+    }
+
+    // 4. Check OpenAI API Key (optional)
+    try {
+      const OPENAI_API_KEY = env.OPENAI_API_KEY;
+      checks.checks.openai = {
+        status: OPENAI_API_KEY ? 'pass' : 'warn',
+        message: OPENAI_API_KEY ? 'OpenAI API key configured' : 'OpenAI API key not set (AI analysis will fail)'
+      };
+      
+      // Don't mark as unhealthy if OpenAI is missing (it's optional)
+      if (!OPENAI_API_KEY && checks.status === 'healthy') {
+        checks.status = 'degraded';
+      }
+    } catch (error: any) {
+      checks.checks.openai = {
+        status: 'warn',
+        message: 'Could not check OpenAI API key'
+      };
+    }
+
+    // 5. System Info
+    checks.checks.system = {
+      status: 'pass',
+      message: 'Application running',
+      environment: 'cloudflare-pages',
+      region: c.req.raw?.cf?.colo || 'unknown'
+    };
+
+  } catch (error: any) {
+    checks.status = 'unhealthy';
+    checks.error = error.message;
+  }
+
+  // Calculate response time
+  checks.response_time_ms = Date.now() - startTime;
+
+  // Return appropriate HTTP status code
+  const statusCode = checks.status === 'healthy' ? 200 : 
+                     checks.status === 'degraded' ? 200 : 503;
+
+  return c.json(checks, statusCode);
+});
+
+// Simple ping endpoint for basic monitoring
+app.get('/ping', (c) => {
+  return c.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString() 
+  });
+});
+
+// ==========================================
 // DEBUG ENDPOINT - Check Users Table
 // ==========================================
 app.get('/api/debug/users', async (c) => {
