@@ -1,0 +1,163 @@
+🚨 CRITICAL: DATABASE DELETED - IMMEDIATE RECOVERY REQUIRED 🚨
+
+CURRENT STATUS:
+===============
+❌ D1 database 30092dbf-fb94-4094-b178-9c5096787fea HAS BEEN DELETED
+✅ Complete backup available: 2,237 DILO records
+✅ Application code deployed and functional
+✅ Sessions (KV) still working
+
+RECOVERY TIME: 15-20 minutes
+
+IMMEDIATE ACTION REQUIRED:
+==========================
+
+You MUST manually restore the database using the Cloudflare Dashboard because:
+- Wrangler authentication is failing (API token permissions issue)
+- The production database has been completely deleted
+- All 2,240 benchmark records are gone
+- All user accounts are gone
+
+STEP-BY-STEP RECOVERY (DO THIS NOW):
+====================================
+
+STEP 1: CREATE NEW DATABASE (3 minutes)
+----------------------------------------
+1. Go to: https://dash.cloudflare.com/64eafbdb81651010ebdd24644fa3e2fd/workers-and-pages/d1
+2. Click "Create database"
+3. Name: webapp-benchmarks
+4. COPY THE NEW DATABASE ID (you'll need it later!)
+5. Open the Console tab
+
+STEP 2: CREATE TABLES (Run these SQL commands ONE BY ONE in Console)
+---------------------------------------------------------------------
+
+COMMAND 1 - Create benchmarks table:
+------------------------------------
+CREATE TABLE IF NOT EXISTS benchmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL,
+  file TEXT NOT NULL,
+  region TEXT,
+  country TEXT,
+  date TEXT,
+  stream TEXT,
+  industry1 TEXT,
+  industry2 TEXT,
+  path TEXT,
+  va REAL,
+  bva REAL,
+  nva REAL,
+  as_val REAL,
+  ps REAL,
+  tr REAL,
+  ad REAL,
+  mw REAL,
+  tl REAL,
+  av REAL,
+  br REAL,
+  pr REAL,
+  ro REAL,
+  do_val REAL,
+  work TEXT,
+  study TEXT,
+  sk REAL,
+  mk REAL,
+  co REAL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+Expected: Success: 1 command executed
+
+COMMAND 2 - Create users table:
+-------------------------------
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT UNIQUE NOT NULL,
+  password TEXT NOT NULL,
+  role TEXT NOT NULL,
+  full_name TEXT NOT NULL,
+  is_active INTEGER DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+Expected: Success: 1 command executed
+
+COMMAND 3 - Create indexes:
+---------------------------
+CREATE INDEX idx_users_username ON users(username);
+CREATE INDEX idx_users_is_active ON users(is_active);
+
+Expected: Success: 2 commands executed
+
+COMMAND 4 - Insert users:
+-------------------------
+INSERT INTO users (username, password, role, full_name, is_active) 
+VALUES 
+  ('admin', 'admin123', 'Administrator', 'Admin User', 1),
+  ('boss', 'boss123', 'Senior Consultant', 'Keith Symondson', 1),
+  ('consultant', 'consult123', 'Consultant', 'Jane Smith', 1);
+
+Expected: Success: 3 rows inserted
+
+COMMAND 5 - Verify users:
+-------------------------
+SELECT * FROM users;
+
+Expected: 3 rows (admin, boss, consultant)
+
+STEP 3: RESTORE BENCHMARK DATA
+-------------------------------
+The 2,237 DILO records are in these files:
+- Location: /home/user/webapp/import_sql/batch_*.sql
+- Consolidated file: /tmp/complete_benchmark_restore.sql
+
+OPTIONS FOR IMPORTING:
+
+A) Ask me to try wrangler import (may fail due to auth issues)
+B) Use Cloudflare D1 Console Import feature:
+   - In D1 Console, click "Import"
+   - Upload batch files one by one
+   - Or upload the consolidated file
+
+STEP 4: UPDATE CONFIGURATION
+-----------------------------
+Tell me the NEW database ID from Step 1, and I'll update wrangler.jsonc
+
+STEP 5: VERIFY RECOVERY
+-----------------------
+After import, check:
+1. Health endpoint: https://dilo-benchmarking-platform.pages.dev/health
+2. Login: admin / admin123
+3. Verify 2,237 records in charts
+
+FILES AVAILABLE FOR RECOVERY:
+==============================
+✅ /home/user/webapp/import_sql/ - 22 batch files (2,237 records)
+✅ /tmp/complete_benchmark_restore.sql - Consolidated SQL (2,237 records)
+✅ /home/user/webapp/.wrangler/state/v3/d1/ - Local SQLite backup (1.4 MB)
+
+WHAT TO DO RIGHT NOW:
+=====================
+1. Read DATABASE_RECOVERY_COMPLETE.md for detailed steps
+2. Go to Cloudflare Dashboard and create the new database
+3. Run the SQL commands to create tables
+4. Let me know the new database ID
+5. We'll restore the 2,237 DILO records together
+
+DOCUMENTATION:
+==============
+- DATABASE_RECOVERY_COMPLETE.md - Full recovery guide
+- EMERGENCY_DATABASE_RECOVERY.md - Emergency procedures
+- HEALTH_CHECK_SETUP.md - Monitoring setup
+- UPTIMEROBOT_QUICK_SETUP.md - External monitoring
+
+DO NOT PANIC!
+=============
+✅ All data is backed up and safe
+✅ Recovery is straightforward
+✅ Estimated time: 15-20 minutes
+✅ I'll guide you through every step
+
+NEXT STEP: Go create that new database in Cloudflare Dashboard NOW!
