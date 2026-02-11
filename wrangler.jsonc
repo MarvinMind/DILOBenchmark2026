@@ -9,8 +9,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "webapp-benchmarks",
-      "database_id": "30092dbf-fb94-4094-b178-9c5096787fea"
+      "database_name": "dilo_benchmarking",
+      "database_id": "302a1826-b13b-4630-b78b-7d88a15ab985"
     }
   ],
   "kv_namespaces": [
